@@ -81,3 +81,15 @@ double RiemannSolver::find_star_pressure(PrimitiveState left, PrimitiveState rig
 double RiemannSolver::find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right) {
     return 0.5 * (right.velocity + left.velocity + wave_function(star_pressure, right) - wave_function(star_pressure, left));
 }
+
+double RiemannSolver::find_star_density(double star_pressure, PrimitiveState state) {
+    const double ratio = star_pressure / state.pressure;
+
+    // УВ звездное давление больше давления состояния, то есть за волной давление больше
+    if (star_pressure > state.pressure) {
+        const double beta = (env.gamma - 1) / (env.gamma + 1);
+        return state.density * (ratio + beta) / (1 + beta * ratio); // из адиабаты гюгонио
+    }
+
+    return state.density * std::pow(ratio, 1.0 / env.gamma); // из обычной адиабаты
+}

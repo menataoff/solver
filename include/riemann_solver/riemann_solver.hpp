@@ -21,4 +21,5 @@ private:
     double guessp(PrimitiveState left, PrimitiveState right);
     double find_star_pressure(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure); 
     double find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right);
+    double find_star_density(double star_pressure, PrimitiveState state);
 };
