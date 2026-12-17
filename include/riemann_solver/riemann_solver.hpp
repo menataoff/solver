@@ -2,9 +2,21 @@
 
 #include <cstddef>
 
-#include "riemann_solution.hpp"
 #include "state/state.hpp"
 #include "waves.hpp"
+
+struct RiemannSolution {
+    PrimitiveState left_state;
+    PrimitiveState right_state;
+
+    PrimitiveState star_left_state;
+    PrimitiveState star_right_state;
+
+    Wave left_wave;
+    Wave right_wave;
+
+    bool vacuum;
+};
 
 class RiemannSolver {
 public:
@@ -22,4 +34,5 @@ private:
     double find_star_pressure(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure); 
     double find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right);
     double find_star_density(double star_pressure, PrimitiveState state);
+    Wave find_wave(PrimitiveState state, PrimitiveState star_state, WaveDirection direction);
 };

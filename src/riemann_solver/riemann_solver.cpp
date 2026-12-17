@@ -93,3 +93,20 @@ double RiemannSolver::find_star_density(double star_pressure, PrimitiveState sta
 
     return state.density * std::pow(ratio, 1.0 / env.gamma); // из обычной адиабаты
 }
+
+Wave RiemannSolver::find_wave(PrimitiveState state, PrimitiveState star_state, WaveDirection direction) {
+    const double sigma = (direction == WaveDirection::Right) ? 1.0 : -1.0; //-1 - левая, 1 - правая
+    const double gamma = env.gamma;
+    if (star_state.pressure > state.pressure) { // УВ
+        ShockWave wave;
+        double shock_speed = state.velocity + sigma*sound_speed(state)*std::sqrt(((gamma + 1) * (star_state.pressure / state.pressure) + gamma - 1) / (2*gamma));
+        wave.shock_speed = shock_speed;
+        return wave;
+    } 
+    RarefactionWave wave;
+    double head_speed = state.velocity + sigma*sound_speed(state);
+    double tail_speed = star_state.velocity + sigma*sound_speed(star_state);
+    wave.head_speed = head_speed;
+    wave.tail_speed = tail_speed;
+    return wave;
+}

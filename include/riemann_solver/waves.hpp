@@ -4,6 +4,8 @@
 
 #include <variant>
 
+enum class WaveDirection { Left, Right };
+
 struct ShockWave {
     double shock_speed;
 };
