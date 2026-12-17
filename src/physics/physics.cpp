@@ -14,7 +14,7 @@ double total_energy(PrimitiveState state) {
     return internal_energy(state) + kinetic_energy(state);
 }
 
-double sound_energy(PrimitiveState state) {
+double sound_speed(PrimitiveState state) {
     return std::sqrt(env.gamma * state.pressure / state.density);
 }
 

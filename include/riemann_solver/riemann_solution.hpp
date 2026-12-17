@@ -1,6 +1,6 @@
 #pragma once
 
-#include "state.hpp"
+#include "state/state.hpp"
 #include "wave_types.hpp"
 
 struct RiemannSolution {

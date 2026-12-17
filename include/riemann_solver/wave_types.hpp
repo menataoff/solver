@@ -1,6 +1,6 @@
 #pragma once
 
-#include "state.hpp"
+#include "state/state.hpp"
 
 #include <variant>
 
@@ -16,4 +16,4 @@ struct RarefactionWave {
 using Wave = std::variant<ShockWave,RarefactionWave>;
 
 double wave_function(double star_pressure, PrimitiveState state);
-
+double wave_function_derivative(double star_pressure, PrimitiveState state);
