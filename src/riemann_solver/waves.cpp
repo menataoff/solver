@@ -1,4 +1,4 @@
-#include "riemann_solver/wave_types.hpp"
+#include "riemann_solver/waves.hpp"
 #include "physics/physics.hpp"
 
 #include <cmath>
@@ -8,8 +8,7 @@ double wave_function(double star_pressure, PrimitiveState state) {
 
     // УВ
     if (star_pressure > state.pressure) {
-        double mass_flux = std::sqrt(0.5 * state.density *
-            ((gamma + 1) * star_pressure + (gamma - 1) * state.pressure));
+        double mass_flux = std::sqrt(0.5 * state.density * ((gamma + 1) * star_pressure + (gamma - 1) * state.pressure));
         return (star_pressure - state.pressure) / mass_flux;
     }
 

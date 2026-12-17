@@ -1,7 +1,7 @@
 #pragma once
 
 #include "state/state.hpp"
-#include "wave_types.hpp"
+#include "waves.hpp"
 
 struct RiemannSolution {
     PrimitiveState left_state;
