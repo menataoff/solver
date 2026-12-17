@@ -54,3 +54,30 @@ double RiemannSolver::guessp(PrimitiveState left, PrimitiveState right) { // –ù–
     }
     return two_shock_pressure_guess(left, right);
 }
+
+double RiemannSolver::find_star_pressure(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure) {
+
+    auto F = [](double p_star, PrimitiveState left, PrimitiveState right) { return wave_function(p_star, left) + wave_function(p_star, right) + right.velocity - left.velocity; };
+    auto F_derivative = [](double p_star, PrimitiveState left, PrimitiveState right) { return wave_function_derivative(p_star, left) + wave_function_derivative(p_star, right); };
+
+    double p_old = guessp(left, right);
+    for (std::size_t iter = 0; iter < max_iterations_pressure; ++iter) {
+        double p_new = p_old - F(p_old, left, right) / F_derivative(p_old, left, right);
+        if (p_new <= 0) {
+            p_old = two_rarefaction_pressure_guess(left, right);
+            continue;
+        }
+
+        double error = 2 * std::abs(p_new - p_old) / (p_new + p_old);
+        if (error < epsilon_pressure) {
+            return p_new;
+        }
+        p_old = p_new;
+    }
+
+    return p_old;
+}
+
+double RiemannSolver::find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right) {
+    return 0.5 * (right.velocity + left.velocity + wave_function(star_pressure, right) - wave_function(star_pressure, left));
+}

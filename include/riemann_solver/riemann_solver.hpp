@@ -10,7 +10,7 @@ class RiemannSolver {
 public:
     RiemannSolver() = default;
 
-    RiemannSolution solve(std::size_t max_iterations_pressure = 16);
+    RiemannSolution solve(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure = 16, double epsilon_pressure = 1e-6);
 
     ~RiemannSolver() = default;
 private:
@@ -19,4 +19,6 @@ private:
     double two_rarefaction_pressure_guess(PrimitiveState left, PrimitiveState right);
     double two_shock_pressure_guess(PrimitiveState left, PrimitiveState right);
     double guessp(PrimitiveState left, PrimitiveState right);
+    double find_star_pressure(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure); 
+    double find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right);
 };
