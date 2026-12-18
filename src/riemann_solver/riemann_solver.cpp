@@ -110,3 +110,92 @@ Wave RiemannSolver::find_wave(PrimitiveState state, PrimitiveState star_state, W
     wave.tail_speed = tail_speed;
     return wave;
 }
+
+RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure) {
+    RiemannSolution sol{};
+    sol.left_state = left;
+    sol.right_state = right;
+
+    sol.vacuum = has_vacuum(left, right);
+    if (sol.vacuum) {
+        const double a_l = sound_speed(left);
+        const double a_r = sound_speed(right);
+        sol.left_wave = RarefactionWave{left.velocity - a_l, left.velocity + 2 * a_l / (env.gamma - 1)};
+        sol.right_wave = RarefactionWave{right.velocity + a_r, right.velocity - 2 * a_r / (env.gamma - 1)};
+        return sol;
+    }
+
+    double p_star = find_star_pressure(left, right, max_iterations_pressure, epsilon_pressure);
+    double u_star = find_star_velocity(p_star, left, right);
+    double left_rho_star = find_star_density(p_star, left);
+    double right_rho_star = find_star_density(p_star, right);
+
+    PrimitiveState star_left_state{left_rho_star, u_star, p_star};
+    PrimitiveState star_right_state{right_rho_star, u_star, p_star};
+    //мы заранее даем функции знать левая волна или правая. то есть мы тут определяем левая волна или правая (описываем обе)
+    //и даем каждой направление (левая все равно может бежать вправо и правая вправо)
+    Wave left_wave = find_wave(left, star_left_state, WaveDirection::Left);
+    Wave right_wave = find_wave(right, star_right_state, WaveDirection::Right);
+
+    sol.star_left_state = star_left_state;
+    sol.star_right_state = star_right_state;
+    sol.left_wave = left_wave;
+    sol.right_wave = right_wave;
+
+    return sol;
+}
+
+PrimitiveState RiemannSolver::sample_inside_rarefaction(PrimitiveState state, WaveDirection direction, double S) {
+    const double sigma = direction == WaveDirection::Left ? -1.0 : 1.0;
+    const double gamma = env.gamma;
+    const double a = sound_speed(state);
+
+    //внутри веера S = u +- a. Из инвариантов Римана и этого выводятся формулы скорости состояния внутрии веера
+    //плотность и давление через скоро
+
+    PrimitiveState result;
+    result.velocity = (2 * (S - sigma * a) + (gamma - 1) * state.velocity) / (gamma + 1);
+    const double ratio = std::max(0.0, sigma * (S - result.velocity) / a); //защита от отрицательных значений у границы вакуума (мб появится например -0.000000001 в силу машинной точности)
+    result.density = state.density * std::pow(ratio, 2 / (gamma - 1)); //давление и плотность выражаются через квадрат скорости = гамма*отношение давления к плотности
+    result.pressure = state.pressure * std::pow(ratio, 2 * gamma / (gamma - 1));
+    return result;
+}
+
+//sample определяет состояние вдоль автомодельной переменной
+PrimitiveState RiemannSolver::sample(const RiemannSolution& solution, double S) {
+    //если у нас вакуум то точно имеется две ВР. Если S <= скорости головы левой волны, то это левый исходный газ, иначе 
+    //если меньше скорости хвоста левой ВР, это веер разрежения и вызвается sample_fan
+    //аналогично для правой волны
+    if (solution.vacuum) {
+        const auto& left = std::get<RarefactionWave>(solution.left_wave);
+        const auto& right = std::get<RarefactionWave>(solution.right_wave);
+        if (S <= left.head_speed) return solution.left_state;
+        if (S < left.tail_speed) return sample_inside_rarefaction(solution.left_state, WaveDirection::Left, S);
+        if (S >= right.head_speed) return solution.right_state;
+        if (S > right.tail_speed) return sample_inside_rarefaction(solution.right_state, WaveDirection::Right, S);
+        return {}; 
+    }
+
+    //если автомод переменная меньше звездной скорости, то это либо УВ либо ВР, надо определить состояние газа
+    //get_if - если левая волна - УВ, то если S <= скорости УВ, то это левый исходный газ,иначе звездное состояние
+    if (S <= solution.star_left_state.velocity) {
+        if (const auto* shock = std::get_if<ShockWave>(&solution.left_wave)) {
+            return S <= shock->shock_speed ? solution.left_state : solution.star_left_state;
+        }
+        //если не УВ, значит ВР. Если S <= скорости головы, то левый исходный, больше скорости хвоста - левая звездная, иначе
+        //мы внутри веера, вызывается sample_fan
+        const auto& fan = std::get<RarefactionWave>(solution.left_wave);
+        if (S <= fan.head_speed) return solution.left_state;
+        if (S >= fan.tail_speed) return solution.star_left_state;
+        return sample_inside_rarefaction(solution.left_state, WaveDirection::Left, S);
+    }
+    //далее логика зеркальная
+    if (const auto* shock = std::get_if<ShockWave>(&solution.right_wave)) {
+        return S >= shock->shock_speed ? solution.right_state : solution.star_right_state;
+    }
+
+    const auto& fan = std::get<RarefactionWave>(solution.right_wave);
+    if (S >= fan.head_speed) return solution.right_state;
+    if (S <= fan.tail_speed) return solution.star_right_state;
+    return sample_inside_rarefaction(solution.right_state, WaveDirection::Right, S);
+}
