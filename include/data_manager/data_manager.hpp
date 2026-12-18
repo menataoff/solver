@@ -1,21 +1,21 @@
 #pragma once
 
-#include <string>
-#include "state.hpp"
-#include <map>
+#include "config.hpp"
+
+#include <vector>
+
+struct SolutionPoint {
+    double x;
+    PrimitiveState state;
+};
 
 class DataManager {
 public:
-    DataManager() = default;
-
-    void read_config(const std::string& config_path);
+    Config read_config(const std::string& config_path);
     bool validate_config(const std::string& config_path);
-    std::map read_meta(const std::map& config);
-    std::map read_meta(const std::map& config);
-    std::map read_meta(const std::map& config);
-    std::map read_meta(const std::map& config);
-    std::map read_meta(const std::map& config);
 
-
-    ~DataManager() = default;
+    void log(const std::string& message);
+    void write_output(const OutputConfig& output, const std::vector<SolutionPoint>& data);
+    std::string save_csv(const std::string& path, const std::vector<SolutionPoint>& data,
+                         bool overwrite = false);
 };

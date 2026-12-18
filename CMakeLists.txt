@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.14...3.24)
+project(solver LANGUAGES CXX)
+
+find_package(yaml-cpp 0.8 QUIET)
+if(NOT yaml-cpp_FOUND)
+    include(FetchContent)
+    set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "")
+    set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "")
+    FetchContent_Declare(yaml-cpp
+        URL https://codeload.github.com/jbeder/yaml-cpp/tar.gz/refs/tags/0.8.0
+        URL_HASH SHA256=fbe74bbdcee21d656715688706da3c8becfd946d92cd44705cc6098bb23b3a16
+    )
+    FetchContent_MakeAvailable(yaml-cpp)
+endif()
+
+add_executable(solver
+    src/main.cpp
+    src/data_manager/config.cpp
+    src/data_manager/data_manager.cpp
+    src/state/state.cpp
+    src/physics/physics.cpp
+    src/riemann_solver/waves.cpp
+    src/riemann_solver/riemann_solver.cpp
+)
+target_compile_features(solver PRIVATE cxx_std_17)
+target_include_directories(solver PRIVATE include)
+target_link_libraries(solver PRIVATE yaml-cpp::yaml-cpp)

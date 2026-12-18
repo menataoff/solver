@@ -1,0 +1,56 @@
+#pragma once
+
+#include "boundary/boundary.hpp"
+#include "state/state.hpp"
+
+#include <cstddef>
+#include <string>
+
+struct DomainConfig {
+    double x_min;
+    double x_max;
+    double discontinuity;
+};
+
+struct InitialConfig {
+    PrimitiveState left;
+    PrimitiveState right;
+};
+
+struct BoundarySideConfig {
+    BoundaryType type = BoundaryType::Open;
+    PrimitiveState state{};
+    double alpha = 0;
+    double beta = 0;
+};
+
+struct BoundaryConfig {
+    BoundarySideConfig left;
+    BoundarySideConfig right;
+};
+
+struct OutputConfig {
+    bool console_output;
+    std::string mode = "point";
+    std::string file;
+    bool overwrite = false;
+    double sample_x = 0;
+    double sample_time;
+    std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
+};
+
+struct SolverConfig {
+    std::string riemann_solver; // Локальная задача Римана
+    std::string solver;         // Схема на сетке
+    std::size_t max_iterations_pressure = 16;
+    double epsilon_pressure = 1e-6;
+};
+
+struct Config {
+    EnvironmentProperties gas;
+    DomainConfig domain;
+    InitialConfig initial;
+    BoundaryConfig boundary;
+    OutputConfig output;
+    SolverConfig solver;
+};

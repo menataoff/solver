@@ -1,0 +1,135 @@
+#include "data_manager/data_manager.hpp"
+
+#include <yaml-cpp/yaml.h>
+#include <stdexcept>
+#include <cmath>
+
+namespace {
+
+EnvironmentProperties read_gas(const YAML::Node& gas) {
+    return {gas["gamma"].as<double>()};
+}
+
+SolverConfig read_method(const YAML::Node& method) {
+    SolverConfig config;
+    config.riemann_solver = method["solver"].as<std::string>();
+    config.solver = method["scheme"].as<std::string>();
+    if (method["max_iterations_pressure"])
+        config.max_iterations_pressure = method["max_iterations_pressure"].as<std::size_t>();
+    if (method["epsilon_pressure"])
+        config.epsilon_pressure = method["epsilon_pressure"].as<double>();
+    return config;
+}
+
+DomainConfig read_domain(const YAML::Node& domain) {
+    return {
+        domain["x_min"].as<double>(),
+        domain["x_max"].as<double>(),
+        domain["discontinuity"].as<double>()
+    };
+}
+
+PrimitiveState read_state(const YAML::Node& state) {
+    return {
+        state["rho"].as<double>(),
+        state["u"].as<double>(),
+        state["p"].as<double>()
+    };
+}
+
+InitialConfig read_initial(const YAML::Node& initial) {
+    return {read_state(initial["left"]), read_state(initial["right"])};
+}
+
+BoundaryType read_boundary_type(const std::string& type) {
+    if (type == "open") return BoundaryType::Open;
+    if (type == "wall") return BoundaryType::Wall;
+    if (type == "fixed") return BoundaryType::Fixed;
+    if (type == "periodic") return BoundaryType::Periodic;
+    if (type == "mixed") return BoundaryType::Mixed;
+    throw std::runtime_error("Неизвестный тип границы: " + type);
+}
+
+BoundarySideConfig read_side(const YAML::Node& side) {
+    BoundarySideConfig config;
+    config.type = read_boundary_type(side["type"].as<std::string>());
+    if (config.type == BoundaryType::Fixed)
+        config.state = read_state(side["state"]);
+    if (config.type == BoundaryType::Mixed) {
+        config.alpha = side["alpha"].as<double>();
+        config.beta = side["beta"].as<double>();
+    }
+    return config;
+}
+
+BoundaryConfig read_boundary(const YAML::Node& boundary) {
+    if (!boundary) return {};
+    return {read_side(boundary["left"]), read_side(boundary["right"])};
+}
+
+OutputConfig read_output(const YAML::Node& output) {
+    OutputConfig config;
+    std::string destination = output["destination"].as<std::string>();
+    if (destination != "console" && destination != "file")
+        throw std::runtime_error("output.destination: console или file");
+
+    config.console_output = destination == "console";
+    config.sample_time = output["sample_time"].as<double>();
+    if (output["file"]) config.file = output["file"].as<std::string>();
+    if (output["overwrite"]) config.overwrite = output["overwrite"].as<bool>();
+    if (output["mode"]) config.mode = output["mode"].as<std::string>();
+    if (output["points"]) config.points = output["points"].as<std::size_t>();
+    if (output["sample_x"]) config.sample_x = output["sample_x"].as<double>();
+    else if (config.mode == "point") throw std::runtime_error("Не задан output.sample_x");
+    return config;
+}
+
+bool valid_state(PrimitiveState state) {
+    return state.density > 0 && state.pressure > 0 && std::isfinite(state.density)
+        && std::isfinite(state.pressure) && std::isfinite(state.velocity);
+}
+
+void check_config(const Config& config) {
+    const auto& domain = config.domain;
+    const auto& output = config.output;
+    if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
+        throw std::runtime_error("gas.gamma должен быть больше 1");
+    if (!valid_state(config.initial.left) || !valid_state(config.initial.right))
+        throw std::runtime_error("Проверь начальные состояния газа");
+    if (config.solver.max_iterations_pressure == 0 || !(config.solver.epsilon_pressure > 0))
+        throw std::runtime_error("Проверь параметры метода Ньютона");
+    if (!(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
+        throw std::runtime_error("Разрыв должен находиться внутри области");
+    if (output.mode != "point" && output.mode != "profile")
+        throw std::runtime_error("output.mode: point или profile");
+    if (!std::isfinite(output.sample_time) || output.sample_time <= 0 || (output.mode == "profile" && output.points < 2))
+        throw std::runtime_error("Нужно положительное время и минимум две точки профиля");
+    if (!output.console_output && output.file.empty())
+        throw std::runtime_error("Не задан output.file");
+    if (config.solver.riemann_solver != "exact" || config.solver.solver != "none")
+        throw std::runtime_error("Пока доступно только сочетание exact и none");
+}
+
+} // namespace
+
+Config DataManager::read_config(const std::string& config_path) {
+    const YAML::Node root = YAML::LoadFile(config_path);
+    Config config;
+    config.gas = read_gas(root["gas"]);
+    config.solver = read_method(root["method"]);
+    config.domain = read_domain(root["domain"]);
+    config.initial = read_initial(root["initial"]);
+    config.boundary = read_boundary(root["boundary"]);
+    config.output = read_output(root["output"]);
+    check_config(config);
+    return config;
+}
+
+bool DataManager::validate_config(const std::string& config_path) {
+    try {
+        read_config(config_path);
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
+}

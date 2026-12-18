@@ -112,7 +112,7 @@ Wave RiemannSolver::find_wave(PrimitiveState state, PrimitiveState star_state, W
 }
 
 RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure) {
-    RiemannSolution sol{};
+    RiemannSolution sol{}; //состояния инициилизировались нулевыми значениями
     sol.left_state = left;
     sol.right_state = right;
 
@@ -123,6 +123,7 @@ RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, 
         sol.left_wave = RarefactionWave{left.velocity - a_l, left.velocity + 2 * a_l / (env.gamma - 1)};
         sol.right_wave = RarefactionWave{right.velocity + a_r, right.velocity - 2 * a_r / (env.gamma - 1)};
         return sol;
+        //звездных состояний по сути не существует, их не определяем
     }
 
     double p_star = find_star_pressure(left, right, max_iterations_pressure, epsilon_pressure);
@@ -156,7 +157,7 @@ PrimitiveState RiemannSolver::sample_inside_rarefaction(PrimitiveState state, Wa
     PrimitiveState result;
     result.velocity = (2 * (S - sigma * a) + (gamma - 1) * state.velocity) / (gamma + 1);
     const double ratio = std::max(0.0, sigma * (S - result.velocity) / a); //защита от отрицательных значений у границы вакуума (мб появится например -0.000000001 в силу машинной точности)
-    result.density = state.density * std::pow(ratio, 2 / (gamma - 1)); //давление и плотность выражаются через квадрат скорости = гамма*отношение давления к плотности
+    result.density = state.density * std::pow(ratio, 2 / (gamma - 1)); //давление и плотность выражаются через квадрат скорости звука = гамма*отношение давления к плотности
     result.pressure = state.pressure * std::pow(ratio, 2 * gamma / (gamma - 1));
     return result;
 }
@@ -176,7 +177,8 @@ PrimitiveState RiemannSolver::sample(const RiemannSolution& solution, double S) 
         return {}; 
     }
 
-    //если автомод переменная меньше звездной скорости, то это либо УВ либо ВР, надо определить состояние газа
+    //если автомод переменная меньше звездной скорости, то это означает что мы наблюдаем за газом слева от контактного разрыва
+    //там либо УВ либо ВР, надо определить состояние газа
     //get_if - если левая волна - УВ, то если S <= скорости УВ, то это левый исходный газ,иначе звездное состояние
     if (S <= solution.star_left_state.velocity) {
         if (const auto* shock = std::get_if<ShockWave>(&solution.left_wave)) {

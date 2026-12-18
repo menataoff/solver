@@ -23,7 +23,6 @@ public:
     RiemannSolver() = default;
 
     RiemannSolution solve(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure = 16, double epsilon_pressure = 1e-6);
-
     PrimitiveState sample(const RiemannSolution& solution, double S);
 
     ~RiemannSolver() = default;
@@ -37,5 +36,5 @@ private:
     double find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right);
     double find_star_density(double star_pressure, PrimitiveState state);
     Wave find_wave(PrimitiveState state, PrimitiveState star_state, WaveDirection direction);
-    PrimitiveState sample_fan(PrimitiveState state, WaveDirection direction, double S);
+    PrimitiveState sample_inside_rarefaction(PrimitiveState state, WaveDirection direction, double S);
 };
