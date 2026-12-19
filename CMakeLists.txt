@@ -17,6 +17,7 @@ add_executable(solver
     src/main.cpp
     src/data_manager/config.cpp
     src/data_manager/data_manager.cpp
+    src/grid/grid.cpp
     src/state/state.cpp
     src/physics/physics.cpp
     src/riemann_solver/waves.cpp

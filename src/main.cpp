@@ -3,6 +3,9 @@
 
 #include <exception>
 
+//TODO: переделать нах main и работу конфига (скорее доработать), сейчас слишком сложно. ССделать это потом в будущем
+ 
+
 std::vector<SolutionPoint> sample_solution(RiemannSolver& solver, const RiemannSolution& solution,
                                            const Config& config) {
     const auto& domain = config.domain;

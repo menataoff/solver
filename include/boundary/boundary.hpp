@@ -8,8 +8,12 @@ struct BoundaryCondition {
     BoundaryType left_type = BoundaryType::Open;
     BoundaryType right_type = BoundaryType::Open;
 
-    PrimitiveState boundary_state;
-    double alpha = 0.0;
-    double beta = 0.0;
+    PrimitiveState left_boundary_state;
+    double left_alpha = 0.0;
+    double left_beta = 0.0;
+
+    PrimitiveState right_boundary_state;
+    double right_alpha = 0.0;
+    double right_beta = 0.0;
 };
 
