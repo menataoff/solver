@@ -23,6 +23,8 @@ protected:
     //внутри save_results прихожит DataManager и сохраняет результаты
     double current_time() const;
 
+    static bool is_valid_state(PrimitiveState state);
+
     Config config;
     Grid grid;
 private:

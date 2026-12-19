@@ -28,20 +28,20 @@ std::vector<double> make_faces(const Config& config) {
     return faces;
 }
 
-bool valid_state(const PrimitiveState& state) {
+} // namespace
+
+bool Solver::is_valid_state(PrimitiveState state) {
     return std::isfinite(state.density) && state.density > 0
         && std::isfinite(state.velocity)
         && std::isfinite(state.pressure) && state.pressure > 0;
 }
-
-} // namespace
 
 Solver::Solver(Config config)
     : config(std::move(config)), grid(make_faces(this->config), this->config.grid.ghost_layers) {
     if (grid.ghost_layers() == 0 || grid.ghost_layers() > grid.size())
         throw std::invalid_argument("Число призрачных слоев должно быть от 1 до числа ячеек");
     if (!std::isfinite(this->config.gas.gamma) || this->config.gas.gamma <= 1
-            || !valid_state(this->config.initial.left) || !valid_state(this->config.initial.right)
+            || !is_valid_state(this->config.initial.left) || !is_valid_state(this->config.initial.right)
             || !(this->config.domain.x_min < this->config.domain.discontinuity
                  && this->config.domain.discontinuity < this->config.domain.x_max))
         throw std::invalid_argument("Некорректное начальное условие");
@@ -89,7 +89,7 @@ void Solver::fill_ghost_cells([[maybe_unused]] double current_time) {
                     ghost.c_state.momentum = -ghost.c_state.momentum;
                     break;
                 case BoundaryType::Fixed:
-                    if (!valid_state(boundary.state))
+                    if (!is_valid_state(boundary.state))
                         throw std::invalid_argument("Некорректное фиксированное состояние на границе");
                     ghost.c_state = to_conservative(boundary.state);
                     break;

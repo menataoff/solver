@@ -119,8 +119,11 @@ void check_config(const Config& config) {
         throw std::runtime_error("Нужно положительное время и минимум две точки профиля");
     if (!output.console_output && output.file.empty())
         throw std::runtime_error("Не задан output.file");
-    if (config.solver.riemann_solver != "exact" || config.solver.solver != "none")
-        throw std::runtime_error("Пока доступно только сочетание exact и none");
+    if (config.solver.riemann_solver != "exact"
+            || (config.solver.solver != "none" && config.solver.solver != "godunov"))
+        throw std::runtime_error("Доступны только exact/none и exact/godunov");
+    if (config.solver.solver == "godunov" && (config.grid.cells == 0 || config.grid.cfl > 1))
+        throw std::runtime_error("Для godunov нужны grid.cells и CFL не больше 1");
 }
 
 } // namespace

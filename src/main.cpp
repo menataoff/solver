@@ -1,7 +1,9 @@
 #include "data_manager/data_manager.hpp"
 #include "riemann_solver/riemann_solver.hpp"
+#include "solvers/godunov.hpp"
 
 #include <exception>
+#include <utility>
 
 //TODO: переделать нах main и работу конфига (скорее доработать), сейчас слишком сложно. ССделать это потом в будущем
  
@@ -33,6 +35,12 @@ int main(int argc, char* argv[]) {
     try {
         Config config = manager.read_config(argc > 1 ? argv[1] : "config.yaml");
         env = config.gas;
+
+        if (config.solver.solver == "godunov") {
+            GodunovSolver solver(std::move(config));
+            solver.solve();
+            return 0;
+        }
 
         RiemannSolver solver;
         RiemannSolution solution = solver.solve(config.initial.left, config.initial.right,
