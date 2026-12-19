@@ -29,6 +29,12 @@ struct BoundaryConfig {
     BoundarySideConfig right;
 };
 
+struct GridConfig {
+    std::size_t cells = 0;
+    std::size_t ghost_layers = 2;
+    double cfl = 0.9;
+};
+
 struct OutputConfig {
     bool console_output;
     std::string mode = "point";
@@ -50,6 +56,7 @@ struct Config {
     EnvironmentProperties gas;
     DomainConfig domain;
     InitialConfig initial;
+    GridConfig grid;
     BoundaryConfig boundary;
     OutputConfig output;
     SolverConfig solver;
