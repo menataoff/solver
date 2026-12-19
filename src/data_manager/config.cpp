@@ -67,6 +67,19 @@ BoundaryConfig read_boundary(const YAML::Node& boundary) {
     return {read_side(boundary["left"]), read_side(boundary["right"])};
 }
 
+GridConfig read_grid(const YAML::Node& grid) {
+    GridConfig config;
+    if (!grid) return config;
+    if (!grid["cells"]) throw std::runtime_error("Не задано grid.cells");
+    config.cells = grid["cells"].as<std::size_t>();
+    if (grid["ghost_layers"]) config.ghost_layers = grid["ghost_layers"].as<std::size_t>();
+    if (grid["cfl"]) config.cfl = grid["cfl"].as<double>();
+    if (config.cells == 0 || config.ghost_layers == 0 || config.ghost_layers > config.cells
+            || !std::isfinite(config.cfl) || config.cfl <= 0)
+        throw std::runtime_error("Проверь grid.cells, grid.ghost_layers и grid.cfl");
+    return config;
+}
+
 OutputConfig read_output(const YAML::Node& output) {
     OutputConfig config;
     std::string destination = output["destination"].as<std::string>();
@@ -119,6 +132,7 @@ Config DataManager::read_config(const std::string& config_path) {
     config.solver = read_method(root["method"]);
     config.domain = read_domain(root["domain"]);
     config.initial = read_initial(root["initial"]);
+    config.grid = read_grid(root["grid"]);
     config.boundary = read_boundary(root["boundary"]);
     config.output = read_output(root["output"]);
     check_config(config);
