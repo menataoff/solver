@@ -16,8 +16,12 @@ public:
     std::size_t size() const;
     std::size_t ghost_layers() const;
 
-    Cell& cell(std::ptrdiff_t index); // -ghost_count..-1, 0..N-1, N..N+ghost_count-1
-    const Cell& cell(std::ptrdiff_t index) const;
+    Cell& cell(std::size_t index);
+    const Cell& cell(std::size_t index) const;
+    Cell& left_ghost(std::size_t layer);
+    const Cell& left_ghost(std::size_t layer) const;
+    Cell& right_ghost(std::size_t layer);
+    const Cell& right_ghost(std::size_t layer) const;
     Flux& flux(std::size_t face_index);
     const Flux& flux(std::size_t face_index) const;
 
@@ -27,7 +31,6 @@ public:
     double center(std::size_t index) const;
     double width(std::size_t index) const;
 private:
-    std::size_t storage_index(std::ptrdiff_t index) const;
     std::vector<Cell> cells; // физические и призрачные ячейки
     std::vector<double> faces; // грани физических ячеек
     std::vector<Flux> fluxes; // по одному потоку на физическую грань

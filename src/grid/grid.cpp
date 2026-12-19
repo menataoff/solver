@@ -22,19 +22,35 @@ Grid::Grid(std::vector<double> faces, std::size_t ghost_count)
 std::size_t Grid::size() const { return cell_count; }
 std::size_t Grid::ghost_layers() const { return ghost_count; }
 
-std::size_t Grid::storage_index(std::ptrdiff_t index) const {
-    if (index < 0) {
-        std::size_t distance = static_cast<std::size_t>(-(index + 1));
-        if (distance >= ghost_count) throw std::out_of_range("Номер ячейки вне сетки");
-        return ghost_count - 1 - distance;
-    }
-    std::size_t offset = static_cast<std::size_t>(index);
-    if (offset >= cell_count + ghost_count) throw std::out_of_range("Номер ячейки вне сетки");
-    return ghost_count + offset;
+Cell& Grid::cell(std::size_t index) {
+    if (index >= cell_count) throw std::out_of_range("Номер физической ячейки вне сетки");
+    return cells[ghost_count + index];
 }
 
-Cell& Grid::cell(std::ptrdiff_t index) { return cells[storage_index(index)]; }
-const Cell& Grid::cell(std::ptrdiff_t index) const { return cells[storage_index(index)]; }
+const Cell& Grid::cell(std::size_t index) const {
+    if (index >= cell_count) throw std::out_of_range("Номер физической ячейки вне сетки");
+    return cells[ghost_count + index];
+}
+
+Cell& Grid::left_ghost(std::size_t layer) {
+    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    return cells[ghost_count - 1 - layer];
+}
+
+const Cell& Grid::left_ghost(std::size_t layer) const {
+    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    return cells[ghost_count - 1 - layer];
+}
+
+Cell& Grid::right_ghost(std::size_t layer) {
+    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    return cells[ghost_count + cell_count + layer];
+}
+
+const Cell& Grid::right_ghost(std::size_t layer) const {
+    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    return cells[ghost_count + cell_count + layer];
+}
 
 Flux& Grid::flux(std::size_t face_index) { return fluxes.at(face_index); }
 const Flux& Grid::flux(std::size_t face_index) const { return fluxes.at(face_index); }
