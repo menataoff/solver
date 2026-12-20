@@ -45,6 +45,8 @@ struct OutputConfig {
     std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
 };
 
+enum class CrossEnergy { Internal, Total, Weighted };
+
 struct SolverConfig {
     std::string riemann_solver; // Локальная задача Римана
     std::string solver;         // Схема на сетке
@@ -52,6 +54,17 @@ struct SolverConfig {
     double epsilon_pressure = 1e-6;
     //задание метода реконструкции
     std::string reconstruction = "minmod";
+    double speed = 0;
+
+    CrossEnergy energy = CrossEnergy::Internal;
+    double nu1 = 0.2;
+    double nu2 = 1.5;
+
+    bool cross() const {
+        return solver == "cross" || solver == "cross_q0" || solver == "cross_q1"
+            || solver == "cross_q2" || solver == "cross_q12";
+    }
+    bool linear() const { return riemann_solver == "linear"; }
 };
 
 struct Config {

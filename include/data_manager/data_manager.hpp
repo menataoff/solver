@@ -7,6 +7,7 @@
 struct SolutionPoint {
     double x;
     PrimitiveState state;
+    bool scalar = false;
 };
 
 class DataManager {

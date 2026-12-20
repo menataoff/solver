@@ -1,0 +1,35 @@
+#include "solvers/linear.hpp"
+#include "schemes/linear_schemes.hpp"
+
+#include <cmath>
+
+double LinearSolver::stable_dt() const {
+    const double speed = std::abs(config.solver.speed);
+    if (speed == 0) return config.output.sample_time - current_time();
+    return config.grid.cfl * grid.width(0) / speed;
+}
+
+void LinearSolver::update_grid(double dt) {
+    const double speed = config.solver.speed;
+    if (speed == 0) return;
+    const auto& scheme = config.solver.solver;
+    const double c = std::abs(speed) * dt / grid.width(0);
+    const int direction = speed > 0 ? 1 : -1;
+    const bool wide = needs_second_layer(scheme);
+    const auto n = static_cast<std::ptrdiff_t>(grid.size());
+
+    // Для скалярной задачи используем только первую компоненту состояния и потока.
+    auto q = [&](std::ptrdiff_t i) {
+        if (i < 0) return grid.left_ghost(-i - 1).c_state.density;
+        if (i >= n) return grid.right_ghost(i - n).c_state.density;
+        return grid.cell(i).c_state.density;
+    };
+
+    for (std::ptrdiff_t face = 0; face <= n; ++face) {
+        const auto up = speed > 0 ? face - 1 : face;
+        const double far = wide ? q(up - direction) : 0;
+        grid.flux(face).mass_flux = direction * linear_flux(far, q(up), q(up + direction), c, scheme);
+    }
+    for (std::size_t i = 0; i < grid.size(); ++i)
+        grid.cell(i).c_state.density += grid.flux(i).mass_flux - grid.flux(i + 1).mass_flux;
+}

@@ -1,3 +1,5 @@
+#include "solvers/linear.hpp"
+#include "solvers/cross.hpp"
 #include "data_manager/data_manager.hpp"
 #include "riemann_solver/riemann_solver.hpp"
 #include "solvers/godunov.hpp"
@@ -6,9 +8,6 @@
 
 #include <exception>
 #include <utility>
-
-//TODO: переделать нах main и работу конфига (скорее доработать), сейчас слишком сложно. ССделать это потом в будущем
- 
 
 std::vector<SolutionPoint> sample_solution(RiemannSolver& solver, const RiemannSolution& solution,
                                            const Config& config) {
@@ -32,36 +31,26 @@ std::vector<SolutionPoint> sample_solution(RiemannSolver& solver, const RiemannS
     return data;
 }
 
+void run_exact(DataManager& manager, const Config& config) {
+    RiemannSolver solver(config.solver);
+    const auto solution = solver.solve(config.initial.left, config.initial.right);
+    auto data = sample_solution(solver, solution, config);
+    manager.write_output(config.output, data);
+}
+
 int main(int argc, char* argv[]) {
     DataManager manager;
     try {
         Config config = manager.read_config(argc > 1 ? argv[1] : "config.yaml");
         env = config.gas;
 
-        if (config.solver.solver == "godunov") {
-            GodunovSolver solver(std::move(config));
-            solver.solve();
-            return 0;
-        }
-
-        if (config.solver.solver == "kolgan") {
-            KolganSolver solver(std::move(config));
-            solver.solve();
-            return 0;
-        }
-
-        if (config.solver.solver == "gkr") {
-            GkrSolver solver(std::move(config));
-            solver.solve();
-            return 0;
-        }
-
-        RiemannSolver solver;
-        RiemannSolution solution = solver.solve(config.initial.left, config.initial.right,
-                                                 config.solver.max_iterations_pressure,
-                                                 config.solver.epsilon_pressure);
-        auto data = sample_solution(solver, solution, config);
-        manager.write_output(config.output, data);
+        const auto& scheme = config.solver.solver;
+        if (config.solver.linear()) LinearSolver(std::move(config)).solve();
+        else if (config.solver.cross()) CrossSolver(std::move(config)).solve();
+        else if (scheme == "godunov") GodunovSolver(std::move(config)).solve();
+        else if (scheme == "kolgan") KolganSolver(std::move(config)).solve();
+        else if (scheme == "gkr") GkrSolver(std::move(config)).solve();
+        else run_exact(manager, config);
     } catch (const std::exception& error) {
         manager.log(error.what());
         return 1;

@@ -5,6 +5,8 @@
 #include "state/state.hpp"
 #include "waves.hpp"
 
+struct SolverConfig;
+
 struct RiemannSolution {
     PrimitiveState left_state;
     PrimitiveState right_state;
@@ -20,21 +22,29 @@ struct RiemannSolution {
 
 class RiemannSolver {
 public:
-    RiemannSolver() = default;
+    explicit RiemannSolver(const SolverConfig& config);
 
-    RiemannSolution solve(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure = 16, double epsilon_pressure = 1e-6);
+    RiemannSolution solve(PrimitiveState left, PrimitiveState right);
     PrimitiveState sample(const RiemannSolution& solution, double S);
+    Flux compute_flux(PrimitiveState left, PrimitiveState right);
 
-    ~RiemannSolver() = default;
 private:
-    bool has_vacuum(PrimitiveState left, PrimitiveState right);
+    enum class Method { Exact, Hll, Hllc, Roe, Osher };
+    Method method = Method::Exact;
+    std::size_t max_iterations;
+    double tolerance;
+
+    Flux exact_flux(PrimitiveState left, PrimitiveState right);
+    Flux hll_flux(PrimitiveState left, PrimitiveState right);
+    Flux hllc_flux(PrimitiveState left, PrimitiveState right);
+    Flux roe_flux(PrimitiveState left, PrimitiveState right);
+    Flux osher_flux(PrimitiveState left, PrimitiveState right);
+
     double acoustic_pressure_guess(PrimitiveState left, PrimitiveState right);
-    double two_rarefaction_pressure_guess(PrimitiveState left, PrimitiveState right);
     double two_shock_pressure_guess(PrimitiveState left, PrimitiveState right);
     double guessp(PrimitiveState left, PrimitiveState right);
-    double find_star_pressure(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure); 
+    double find_star_pressure(PrimitiveState left, PrimitiveState right);
     double find_star_velocity(double star_pressure, PrimitiveState left, PrimitiveState right);
     double find_star_density(double star_pressure, PrimitiveState state);
     Wave find_wave(PrimitiveState state, PrimitiveState star_state, WaveDirection direction);
-    PrimitiveState sample_inside_rarefaction(PrimitiveState state, WaveDirection direction, double S);
 };

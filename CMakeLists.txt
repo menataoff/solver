@@ -18,14 +18,22 @@ add_executable(solver
     src/data_manager/config.cpp
     src/data_manager/data_manager.cpp
     src/grid/grid.cpp
+    src/grid/lagrange_grid.cpp
     src/solvers/solver.cpp
+    src/solvers/eulerian.cpp
+    src/solvers/lagrange.cpp
+    src/solvers/cross.cpp
+    src/viscosity/viscosity.cpp
     src/solvers/godunov.cpp
     src/state/state.cpp
-    src/reconstruction/minmod.cpp
     src/reconstruction/semenov.cpp
-    src/reconstruction/kolgan.cpp
     src/solvers/kolgan.cpp
     src/solvers/gkr.cpp
+    src/solvers/linear.cpp
+    src/schemes/linear_schemes.cpp
+    src/riemann_solver/hll.cpp
+    src/riemann_solver/roe.cpp
+    src/riemann_solver/osher.cpp
     src/physics/physics.cpp
     src/riemann_solver/waves.cpp
     src/riemann_solver/riemann_solver.cpp

@@ -4,10 +4,10 @@
 
 class GkrSolver : public KolganSolver {
 public:
-    explicit GkrSolver(Config config);
+    using KolganSolver::KolganSolver;
 
 protected:
-    reconstruction::CellFaceStates reconstruct_cell_faces(
+    CellFaceStates reconstruct_cell_faces(
         std::size_t cell_index,
         const PrimitiveState& center,
         const PrimitiveState& increment,
