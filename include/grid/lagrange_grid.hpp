@@ -5,7 +5,7 @@
 
 struct LagrangeNode {
     double x;        // x_i^n
-    double velocity; // u_i^(n-1/2)
+    double velocity; // скорость узла на текущем слое
 };
 
 struct LagrangeCell {

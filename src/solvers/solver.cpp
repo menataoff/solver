@@ -88,9 +88,20 @@ void Solver::solve() {
         const double allowed = stable_dt();
         if (!std::isfinite(allowed) || allowed <= 0)
             throw std::runtime_error("Схема вернула некорректный шаг времени");
-        const double dt = std::min(allowed, end_time - time);
-        if (time + dt <= time) throw std::runtime_error("Шаг времени слишком мал");
-        update_grid(dt);
-        time = std::min(time + dt, end_time);
+        advance(std::min(allowed, end_time - time));
     }
+}
+
+void Solver::advance(double dt) {
+    for (int attempt = 0; attempt <= 20; ++attempt) {
+        if (time + dt <= time) throw std::runtime_error("Шаг времени слишком мал");
+        try {
+            update_grid(dt);
+            time = std::min(time + dt, config.output.sample_time);
+            return;
+        } catch (const RetryStep&) {
+            dt *= 0.5;
+        }
+    }
+    throw std::runtime_error("Не удалось подобрать допустимый шаг");
 }

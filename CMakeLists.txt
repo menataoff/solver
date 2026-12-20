@@ -22,6 +22,8 @@ add_executable(solver
     src/solvers/solver.cpp
     src/solvers/eulerian.cpp
     src/solvers/lagrange.cpp
+    src/solvers/cross.cpp
+    src/viscosity/viscosity.cpp
     src/solvers/godunov.cpp
     src/state/state.cpp
     src/solvers/kolgan.cpp

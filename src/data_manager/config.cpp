@@ -11,10 +11,26 @@ EnvironmentProperties read_gas(const YAML::Node& gas) {
     return {gas["gamma"].as<double>()};
 }
 
+void read_cross(const YAML::Node& method, SolverConfig& config) {
+    if (config.riemann_solver != "none")
+        throw std::runtime_error("Для схемы крест задайте method.solver: none");
+    const auto energy = method["energy"].as<std::string>("internal");
+    if (energy == "total") config.energy = CrossEnergy::Total;
+    else if (energy == "weighted") config.energy = CrossEnergy::Weighted;
+    else if (energy != "internal")
+        throw std::runtime_error("method.energy: internal, total или weighted");
+
+    config.nu1 = method["nu1"].as<double>(config.nu1);
+    config.nu2 = method["nu2"].as<double>(config.nu2);
+    if (!std::isfinite(config.nu1) || !std::isfinite(config.nu2) || config.nu1 < 0 || config.nu2 < 0)
+        throw std::runtime_error("Коэффициенты method.nu1 и method.nu2 должны быть неотрицательными");
+}
+
 SolverConfig read_method(const YAML::Node& method) {
     SolverConfig config;
     config.riemann_solver = method["solver"].as<std::string>();
     config.solver = method["scheme"].as<std::string>();
+    if (config.cross()) read_cross(method, config);
     if (config.linear()) config.speed = method["speed"].as<double>();
     if (method["max_iterations_pressure"])
         config.max_iterations_pressure = method["max_iterations_pressure"].as<std::size_t>();
@@ -131,6 +147,9 @@ void check_config(const Config& config) {
             throw std::runtime_error("Проверь схему переноса и method.speed");
         if (needs_second_layer(scheme) && config.grid.ghost_layers < 2)
             throw std::runtime_error("Схеме переноса нужны два призрачных слоя");
+    } else if (config.solver.cross()) {
+        if (config.boundary.left.type == BoundaryType::Mixed || config.boundary.right.type == BoundaryType::Mixed)
+            throw std::runtime_error("Для схемы крест не поддерживается mixed");
     } else {
         if (solver != "exact" && solver != "hll" && solver != "hllc" && solver != "roe" && solver != "osher")
             throw std::runtime_error("Неизвестный решатель Римана");

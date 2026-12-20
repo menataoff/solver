@@ -9,6 +9,8 @@ public:
     void solve();
 
 protected:
+    // Схема отклоняет пробный шаг, сохраняя исходную сетку.
+    struct RetryStep {};
     virtual double stable_dt() const = 0;
     virtual void update_grid(double dt) = 0;
     double current_time() const;
@@ -21,6 +23,7 @@ private:
     virtual PrimitiveState cell_solution(std::size_t index) const = 0;
     std::vector<SolutionPoint> get_solution() const;
     void save_results();
+    void advance(double dt);
 
     DataManager data_manager;
     double time = 0.0;

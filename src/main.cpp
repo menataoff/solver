@@ -1,4 +1,5 @@
 #include "solvers/linear.hpp"
+#include "solvers/cross.hpp"
 #include "data_manager/data_manager.hpp"
 #include "riemann_solver/riemann_solver.hpp"
 #include "solvers/godunov.hpp"
@@ -45,6 +46,7 @@ int main(int argc, char* argv[]) {
 
         const auto& scheme = config.solver.solver;
         if (config.solver.linear()) LinearSolver(std::move(config)).solve();
+        else if (config.solver.cross()) CrossSolver(std::move(config)).solve();
         else if (scheme == "godunov") GodunovSolver(std::move(config)).solve();
         else if (scheme == "kolgan") KolganSolver(std::move(config)).solve();
         else if (scheme == "gkr") GkrSolver(std::move(config)).solve();

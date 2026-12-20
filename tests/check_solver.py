@@ -70,3 +70,37 @@ fixed = fixed.replace("type: periodic", "type: fixed, state: {q: -2}")
 fixed = fixed.replace("sample_time: 0.25", "sample_time: 0.005")
 assert math.isclose(run(fixed)[-1][1], -1)
 print("Фиксированная правая граница при отрицательной скорости")
+
+cross = Path("examples/cross.yaml").read_text()
+for scheme in ("cross_q0", "cross_q1", "cross_q2", "cross_q12"):
+    for energy in ("internal", "total", "weighted"):
+        rows = run(cross.replace("cross_q12", scheme).replace("internal", energy))
+        assert len(rows) == 200 and all(r > 0 and p > 0 and math.isfinite(x+r+u+p)
+                                        for x, r, u, p in rows)
+        assert all(a[0] < b[0] for a, b in zip(rows, rows[1:]))
+        if scheme == "cross_q12":
+            x, rho, u, p = min(rows, key=lambda row: abs(row[0] - 0.5))
+            assert abs(p - 0.30313) < 0.025 and abs(u - 0.92745) < 0.05
+
+# На стенке u_0 = 0. Восстанавливаем узловые скорости из средних по ячейкам.
+def closed_energy(rows):
+    h = (0.5 + 0.5 * 0.125) / len(rows)
+    energy = left = 0.0
+    for x, rho, u, p in rows:
+        right = 2*u - left
+        energy += h * (p / (0.4*rho) + 0.25 * (left**2 + right**2))
+        left = right
+    assert abs(left) < 1e-10
+    return energy
+
+
+for energy in ("total", "weighted"):
+    rows = run(cross.replace("open", "wall").replace("internal", energy))
+    assert math.isclose(closed_energy(rows), (0.5 + 0.5 * 0.1) / 0.4, rel_tol=1e-10)
+
+toro3 = cross.replace("p: 1}", "p: 1000}").replace("rho: 0.125, u: 0, p: 0.1", "rho: 1, u: 0, p: 0.01")
+toro3 = toro3.replace("sample_time: 0.2", "sample_time: 0.012").replace("mode: profile", "mode: point\n  sample_x: 0.5")
+for scheme in ("cross_q2", "cross_q12"):
+    x, rho, u, p = run(toro3.replace("cross_q12", scheme))[0]
+    assert 0.5 < rho < 0.65 and 18 < u < 21 and 420 < p < 510
+print("Крест: Сод, баланс полной энергии на стенках, Торо 3")
