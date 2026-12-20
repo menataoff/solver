@@ -56,4 +56,30 @@ std::vector<double> semenov_sequential_increments(
     return increments;
 }
 
+std::vector<PrimitiveState> semenov_sequential_increments(
+    const std::vector<PrimitiveState>& centers,
+    bool periodic) {
+    std::vector<double> density(centers.size());
+    std::vector<double> velocity(centers.size());
+    std::vector<double> pressure(centers.size());
+
+    for (std::size_t i = 0; i < centers.size(); ++i) {
+        density[i] = centers[i].density;
+        velocity[i] = centers[i].velocity;
+        pressure[i] = centers[i].pressure;
+    }
+
+    const auto density_increments = semenov_sequential_increments(density, periodic);
+    const auto velocity_increments = semenov_sequential_increments(velocity, periodic);
+    const auto pressure_increments = semenov_sequential_increments(pressure, periodic);
+
+    std::vector<PrimitiveState> increments(density_increments.size());
+    for (std::size_t i = 0; i < increments.size(); ++i) {
+        increments[i] = {
+            density_increments[i], velocity_increments[i], pressure_increments[i]
+        };
+    }
+    return increments;
+}
+
 } // namespace reconstruction

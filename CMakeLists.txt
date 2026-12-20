@@ -22,6 +22,7 @@ add_executable(solver
     src/solvers/godunov.cpp
     src/state/state.cpp
     src/reconstruction/minmod.cpp
+    src/reconstruction/semenov.cpp
     src/reconstruction/kolgan.cpp
     src/solvers/kolgan.cpp
     src/solvers/gkr.cpp

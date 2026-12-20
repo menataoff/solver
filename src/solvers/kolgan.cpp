@@ -1,5 +1,6 @@
 #include "solvers/kolgan.hpp"
 #include "reconstruction/kolgan.hpp"
+#include "reconstruction/semenov.hpp"
 
 #include <vector>
 #include <utility>
@@ -31,14 +32,28 @@ void KolganSolver::compute_fluxes(double dt) {
 
     centers.push_back(to_primitive(grid.right_ghost(0).c_state));
 
+    //реконструкция семенова///////////////////////////////////
+    const bool use_semenov = config.solver.reconstruction == "semenov_sequential";
+    std::vector<PrimitiveState> semenov_increments;
+
+    if (use_semenov) {
+        const bool periodic = config.boundary.left.type == BoundaryType::Periodic;
+        semenov_increments = reconstruction::semenov_sequential_increments(centers, periodic);
+    }
+    /////////////////////////////////////////////////////////////////
+
     std::vector<reconstruction::CellFaceStates> edges;
     edges.reserve(n);
 
     for (std::size_t i = 0; i < n; ++i) {
         const auto& center = centers[i + 1];
-        const auto increment = reconstruction::kolgan_increment(
-            centers[i], center, centers[i + 2]);
-
+        PrimitiveState increment;
+        if (use_semenov) {
+            increment = semenov_increments[i];
+        } else {
+            increment = reconstruction::kolgan_increment(
+                centers[i], center, centers[i + 2]);
+        }
         edges.push_back(reconstruct_cell_faces(i, center, increment, dt));
     }
 

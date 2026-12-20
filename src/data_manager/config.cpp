@@ -18,6 +18,9 @@ SolverConfig read_method(const YAML::Node& method) {
         config.max_iterations_pressure = method["max_iterations_pressure"].as<std::size_t>();
     if (method["epsilon_pressure"])
         config.epsilon_pressure = method["epsilon_pressure"].as<double>();
+    if (method["reconstruction"]) {
+        config.reconstruction = method["reconstruction"].as<std::string>();
+    }
     return config;
 }
 
@@ -121,11 +124,17 @@ void check_config(const Config& config) {
         throw std::runtime_error("Не задан output.file");
     
     const auto& scheme = config.solver.solver;
-    if (config.solver.riemann_solver != "exact"
-            || (scheme != "none" && scheme != "godunov"
-                && scheme != "kolgan" && scheme != "gkr")) {
+    if (config.solver.riemann_solver != "exact"|| (scheme != "none" && scheme != "godunov"&& scheme != "kolgan" && scheme != "gkr")) {
         throw std::runtime_error("Доступны exact/none, exact/godunov, exact/kolgan и exact/gkr");
     }
+    const auto& reconstruction = config.solver.reconstruction;
+    if (reconstruction != "minmod" && reconstruction != "semenov_sequential") {
+        throw std::runtime_error("Для method.reconstruction доступны minmod и semenov_sequential");
+    }
+    if (reconstruction == "semenov_sequential" && scheme != "kolgan" && scheme != "gkr") {
+        throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");
+    }
+
     if (scheme != "none" && (config.grid.cells == 0 || config.grid.cfl > 1.0)) {
         throw std::runtime_error("Для сеточной схемы нужны grid.cells и CFL не больше 1");
     }
