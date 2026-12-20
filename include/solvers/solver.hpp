@@ -1,7 +1,6 @@
 #pragma once
 
 #include "data_manager/data_manager.hpp"
-#include "grid/grid.hpp"
 
 class Solver {
 public:
@@ -15,12 +14,13 @@ protected:
     double current_time() const;
 
     Config config;
-    Grid grid;
 
 private:
-    ConservativeState cell_state(PrimitiveState state) const;
-    void fill_ghost_cells(double time);
-    void save_results(double time);
+    virtual void apply_boundary() = 0;
+    virtual double face(std::size_t index) const = 0;
+    virtual PrimitiveState cell_solution(std::size_t index) const = 0;
+    std::vector<SolutionPoint> get_solution() const;
+    void save_results();
 
     DataManager data_manager;
     double time = 0.0;

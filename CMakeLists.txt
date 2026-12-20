@@ -18,7 +18,10 @@ add_executable(solver
     src/data_manager/config.cpp
     src/data_manager/data_manager.cpp
     src/grid/grid.cpp
+    src/grid/lagrange_grid.cpp
     src/solvers/solver.cpp
+    src/solvers/eulerian.cpp
+    src/solvers/lagrange.cpp
     src/solvers/godunov.cpp
     src/state/state.cpp
     src/solvers/kolgan.cpp

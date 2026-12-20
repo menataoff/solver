@@ -1,11 +1,11 @@
 #pragma once
 
-#include "solvers/solver.hpp"
+#include "solvers/eulerian.hpp"
 #include "riemann_solver/riemann_solver.hpp"
 
-class GodunovSolver : public Solver {
+class GodunovSolver : public EulerianSolver {
 public:
-    using Solver::Solver;
+    using EulerianSolver::EulerianSolver;
 
 protected:
     double stable_dt() const override;

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "solvers/solver.hpp"
+#include "solvers/eulerian.hpp"
 
-class LinearSolver : public Solver {
+class LinearSolver : public EulerianSolver {
 public:
-    using Solver::Solver;
+    using EulerianSolver::EulerianSolver;
 
 protected:
     double stable_dt() const override;
