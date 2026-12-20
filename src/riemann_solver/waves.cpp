@@ -1,6 +1,7 @@
 #include "riemann_solver/waves.hpp"
 #include "physics/physics.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 double wave_function(double star_pressure, PrimitiveState state) {
@@ -29,4 +30,36 @@ double wave_function_derivative(double star_pressure, PrimitiveState state) {
 
     double exponent = -(gamma + 1) / (2 * gamma);
     return std::pow(star_pressure / state.pressure, exponent) / (state.density * sound_speed(state));
+}
+
+bool has_vacuum(PrimitiveState left, PrimitiveState right) {
+    double gamma = env.gamma;
+    double left_sound_speed = sound_speed(left);
+    double right_sound_speed = sound_speed(right);
+    double velocity_diff = right.velocity - left.velocity;
+    return (velocity_diff >= 2 * (left_sound_speed + right_sound_speed) / (gamma - 1));
+}
+
+double two_rarefaction_pressure_guess(PrimitiveState left, PrimitiveState right) {
+    double gamma = env.gamma;
+    double z = (gamma - 1) / (2 * gamma);
+    double a_l = sound_speed(left);
+    double a_r = sound_speed(right);
+    double numerator = a_l + a_r - ((gamma - 1) / 2) * (right.velocity - left.velocity);
+    double denominator = a_l / std::pow(left.pressure, z) + a_r / std::pow(right.pressure, z);
+    return std::pow(numerator / denominator, 1 / z);
+}
+
+PrimitiveState sample_inside_rarefaction(PrimitiveState state, WaveDirection direction, double S) {
+    const double sigma = direction == WaveDirection::Left ? -1.0 : 1.0;
+    const double gamma = env.gamma;
+    const double a = sound_speed(state);
+
+    // Внутри веера S = u ± a.
+    PrimitiveState result;
+    result.velocity = (2 * (S - sigma * a) + (gamma - 1) * state.velocity) / (gamma + 1);
+    const double ratio = std::max(0.0, sigma * (S - result.velocity) / a); //защита от отрицательных значений у границы вакуума (мб появится например -0.000000001 в силу машинной точности)
+    result.density = state.density * std::pow(ratio, 2 / (gamma - 1)); //давление и плотность выражаются через квадрат скорости звука = гамма*отношение давления к плотности
+    result.pressure = state.pressure * std::pow(ratio, 2 * gamma / (gamma - 1));
+    return result;
 }

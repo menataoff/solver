@@ -5,14 +5,6 @@
 #include <cmath>
 #include <algorithm>
 
-bool RiemannSolver::has_vacuum(PrimitiveState left, PrimitiveState right) {
-    double gamma = env.gamma;
-    double left_sound_speed = sound_speed(left);
-    double right_sound_speed = sound_speed(right);
-    double velocity_diff = right.velocity - left.velocity;
-    return (velocity_diff >= 2 * (left_sound_speed + right_sound_speed) / (gamma - 1));
-}
-
 double RiemannSolver::acoustic_pressure_guess(PrimitiveState left, PrimitiveState right) {
     double a_l = sound_speed(left);
     double a_r = sound_speed(right);
@@ -21,16 +13,6 @@ double RiemannSolver::acoustic_pressure_guess(PrimitiveState left, PrimitiveStat
     double numerator = left.pressure*Z_r + right.pressure*Z_l + (left.velocity - right.velocity) * Z_l * Z_r;
     double denominator = Z_l + Z_r;
     return numerator/denominator;
-}
-
-double RiemannSolver::two_rarefaction_pressure_guess(PrimitiveState left, PrimitiveState right) {
-    double gamma = env.gamma;
-    double z = (gamma - 1) / (2 * gamma);
-    double a_l = sound_speed(left);
-    double a_r = sound_speed(right);
-    double numerator = a_l + a_r - ((gamma - 1) / 2) * (right.velocity - left.velocity);
-    double denominator = a_l / std::pow(left.pressure, z) + a_r / std::pow(right.pressure, z);
-    return std::pow(numerator / denominator, 1 / z);
 }
 
 double RiemannSolver::two_shock_pressure_guess(PrimitiveState left, PrimitiveState right) {
@@ -144,22 +126,6 @@ RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, 
     sol.right_wave = right_wave;
 
     return sol;
-}
-
-PrimitiveState RiemannSolver::sample_inside_rarefaction(PrimitiveState state, WaveDirection direction, double S) {
-    const double sigma = direction == WaveDirection::Left ? -1.0 : 1.0;
-    const double gamma = env.gamma;
-    const double a = sound_speed(state);
-
-    //внутри веера S = u +- a. Из инвариантов Римана и этого выводятся формулы скорости состояния внутрии веера
-    //плотность и давление через скоро
-
-    PrimitiveState result;
-    result.velocity = (2 * (S - sigma * a) + (gamma - 1) * state.velocity) / (gamma + 1);
-    const double ratio = std::max(0.0, sigma * (S - result.velocity) / a); //защита от отрицательных значений у границы вакуума (мб появится например -0.000000001 в силу машинной точности)
-    result.density = state.density * std::pow(ratio, 2 / (gamma - 1)); //давление и плотность выражаются через квадрат скорости звука = гамма*отношение давления к плотности
-    result.pressure = state.pressure * std::pow(ratio, 2 * gamma / (gamma - 1));
-    return result;
 }
 
 //sample определяет состояние вдоль автомодельной переменной

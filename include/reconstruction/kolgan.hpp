@@ -14,7 +14,7 @@ struct CellFaceStates {
     PrimitiveState left;
     PrimitiveState right;
 };
-//функция вычесления значениях на гранях ячейк 
+
 CellFaceStates kolgan_face_states(
     const PrimitiveState& center,
     const PrimitiveState& increment);

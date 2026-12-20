@@ -23,7 +23,13 @@ fs::path output_path(const fs::path& path, bool overwrite) {
 }
 
 void write_csv(std::ostream& out, const std::vector<SolutionPoint>& data) {
-    out << "x,rho,u,p\n" << std::setprecision(16);
+    out << std::setprecision(16);
+    if (!data.empty() && data.front().scalar) {
+        out << "x,q\n";
+        for (const auto& point : data) out << point.x << ',' << point.state.density << '\n';
+        return;
+    }
+    out << "x,rho,u,p\n";
     for (const auto& point : data) {
         const auto& state = point.state;
         out << point.x << ',' << state.density << ',' << state.velocity << ',' << state.pressure << '\n';

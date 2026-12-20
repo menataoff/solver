@@ -26,3 +26,6 @@ struct Flux {
 
 ConservativeState to_conservative(const PrimitiveState& state);
 PrimitiveState to_primitive(const ConservativeState& state);
+
+bool is_valid_state(const PrimitiveState& state);
+ConservativeState balance(const ConservativeState& old, const Flux& left, const Flux& right, double dt_dx);

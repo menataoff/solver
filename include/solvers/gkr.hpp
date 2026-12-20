@@ -4,7 +4,7 @@
 
 class GkrSolver : public KolganSolver {
 public:
-    explicit GkrSolver(Config config);
+    using KolganSolver::KolganSolver;
 
 protected:
     reconstruction::CellFaceStates reconstruct_cell_faces(

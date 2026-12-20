@@ -2,13 +2,6 @@
 #include "reconstruction/kolgan.hpp"
 
 #include <vector>
-#include <utility>
-
-KolganSolver::KolganSolver(Config config)
-    : KolganSolver(std::move(config), "kolgan") {}
-
-KolganSolver::KolganSolver(Config config, const char* expected_scheme)
-    : GodunovSolver(std::move(config), expected_scheme) {}
 
 reconstruction::CellFaceStates KolganSolver::reconstruct_cell_faces(
     std::size_t /*cell_index*/,
@@ -42,13 +35,27 @@ void KolganSolver::compute_fluxes(double dt) {
         edges.push_back(reconstruct_cell_faces(i, center, increment, dt));
     }
 
-    grid.flux(0) = godunov_flux(centers[0], centers[1]);
+    auto left = centers.front();
+    auto right = centers.back();
+    if (config.boundary.left.type == BoundaryType::Periodic) {
+        left = edges.back().right;
+        right = edges.front().left;
+    }
+    if (config.boundary.left.type == BoundaryType::Wall) {
+        left = edges.front().left;
+        left.velocity = -left.velocity;
+    }
+    if (config.boundary.right.type == BoundaryType::Wall) {
+        right = edges.back().right;
+        right.velocity = -right.velocity;
+    }
 
+    grid.flux(0) = face_flux(left, edges.front().left);
     for (std::size_t face = 1; face < n; ++face) {
-        grid.flux(face) = godunov_flux(
+        grid.flux(face) = face_flux(
             edges[face - 1].right,
             edges[face].left);
     }
 
-    grid.flux(n) = godunov_flux(centers[n], centers[n + 1]);
+    grid.flux(n) = face_flux(edges.back().right, right);
 }

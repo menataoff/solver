@@ -50,6 +50,9 @@ struct SolverConfig {
     std::string solver;         // Схема на сетке
     std::size_t max_iterations_pressure = 16;
     double epsilon_pressure = 1e-6;
+    double speed = 0;
+
+    bool linear() const { return riemann_solver == "linear"; }
 };
 
 struct Config {

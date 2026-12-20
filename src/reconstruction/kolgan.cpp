@@ -14,7 +14,6 @@ PrimitiveState kolgan_increment(
     };
 }
 
-//вычесление значений на краях ячейки
 CellFaceStates kolgan_face_states(
     const PrimitiveState& center,
     const PrimitiveState& increment) {

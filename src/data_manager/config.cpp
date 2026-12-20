@@ -1,5 +1,6 @@
 #include "data_manager/data_manager.hpp"
 
+#include "schemes/linear_schemes.hpp"
 #include <yaml-cpp/yaml.h>
 #include <stdexcept>
 #include <cmath>
@@ -14,6 +15,7 @@ SolverConfig read_method(const YAML::Node& method) {
     SolverConfig config;
     config.riemann_solver = method["solver"].as<std::string>();
     config.solver = method["scheme"].as<std::string>();
+    if (config.linear()) config.speed = method["speed"].as<double>();
     if (method["max_iterations_pressure"])
         config.max_iterations_pressure = method["max_iterations_pressure"].as<std::size_t>();
     if (method["epsilon_pressure"])
@@ -29,7 +31,12 @@ DomainConfig read_domain(const YAML::Node& domain) {
     };
 }
 
-PrimitiveState read_state(const YAML::Node& state) {
+PrimitiveState read_state(const YAML::Node& state, bool linear) {
+    if (linear) {
+        const double q = state["q"].as<double>();
+        if (!std::isfinite(q)) throw std::runtime_error("Проверь значение q");
+        return {q, 0, 0};
+    }
     return {
         state["rho"].as<double>(),
         state["u"].as<double>(),
@@ -37,8 +44,8 @@ PrimitiveState read_state(const YAML::Node& state) {
     };
 }
 
-InitialConfig read_initial(const YAML::Node& initial) {
-    return {read_state(initial["left"]), read_state(initial["right"])};
+InitialConfig read_initial(const YAML::Node& initial, bool linear) {
+    return {read_state(initial["left"], linear), read_state(initial["right"], linear)};
 }
 
 BoundaryType read_boundary_type(const std::string& type) {
@@ -50,11 +57,13 @@ BoundaryType read_boundary_type(const std::string& type) {
     throw std::runtime_error("Неизвестный тип границы: " + type);
 }
 
-BoundarySideConfig read_side(const YAML::Node& side) {
+BoundarySideConfig read_side(const YAML::Node& side, bool linear) {
     BoundarySideConfig config;
     config.type = read_boundary_type(side["type"].as<std::string>());
+    if (linear && (config.type == BoundaryType::Wall || config.type == BoundaryType::Mixed))
+        throw std::runtime_error("Для переноса доступны open, fixed и periodic");
     if (config.type == BoundaryType::Fixed)
-        config.state = read_state(side["state"]);
+        config.state = read_state(side["state"], linear);
     if (config.type == BoundaryType::Mixed) {
         config.alpha = side["alpha"].as<double>();
         config.beta = side["beta"].as<double>();
@@ -62,9 +71,9 @@ BoundarySideConfig read_side(const YAML::Node& side) {
     return config;
 }
 
-BoundaryConfig read_boundary(const YAML::Node& boundary) {
+BoundaryConfig read_boundary(const YAML::Node& boundary, bool linear) {
     if (!boundary) return {};
-    return {read_side(boundary["left"]), read_side(boundary["right"])};
+    return {read_side(boundary["left"], linear), read_side(boundary["right"], linear)};
 }
 
 GridConfig read_grid(const YAML::Node& grid) {
@@ -97,17 +106,12 @@ OutputConfig read_output(const YAML::Node& output) {
     return config;
 }
 
-bool valid_state(PrimitiveState state) {
-    return state.density > 0 && state.pressure > 0 && std::isfinite(state.density)
-        && std::isfinite(state.pressure) && std::isfinite(state.velocity);
-}
-
 void check_config(const Config& config) {
     const auto& domain = config.domain;
     const auto& output = config.output;
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
         throw std::runtime_error("gas.gamma должен быть больше 1");
-    if (!valid_state(config.initial.left) || !valid_state(config.initial.right))
+    if (!config.solver.linear() && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
         throw std::runtime_error("Проверь начальные состояния газа");
     if (config.solver.max_iterations_pressure == 0 || !(config.solver.epsilon_pressure > 0))
         throw std::runtime_error("Проверь параметры метода Ньютона");
@@ -119,16 +123,24 @@ void check_config(const Config& config) {
         throw std::runtime_error("Нужно положительное время и минимум две точки профиля");
     if (!output.console_output && output.file.empty())
         throw std::runtime_error("Не задан output.file");
-    
+
+    const auto& solver = config.solver.riemann_solver;
     const auto& scheme = config.solver.solver;
-    if (config.solver.riemann_solver != "exact"
-            || (scheme != "none" && scheme != "godunov"
-                && scheme != "kolgan" && scheme != "gkr")) {
-        throw std::runtime_error("Доступны exact/none, exact/godunov, exact/kolgan и exact/gkr");
+    if (config.solver.linear()) {
+        if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))
+            throw std::runtime_error("Проверь схему переноса и method.speed");
+        if (needs_second_layer(scheme) && config.grid.ghost_layers < 2)
+            throw std::runtime_error("Схеме переноса нужны два призрачных слоя");
+    } else {
+        if (solver != "exact" && solver != "hll" && solver != "hllc" && solver != "roe" && solver != "osher")
+            throw std::runtime_error("Неизвестный решатель Римана");
+        if (scheme != "none" && scheme != "godunov" && scheme != "kolgan" && scheme != "gkr")
+            throw std::runtime_error("Неизвестная сеточная схема");
+        if (scheme == "none" && solver != "exact")
+            throw std::runtime_error("Для none доступен только exact");
     }
-    if (scheme != "none" && (config.grid.cells == 0 || config.grid.cfl > 1.0)) {
+    if (scheme != "none" && (config.grid.cells == 0 || config.grid.cfl > 1))
         throw std::runtime_error("Для сеточной схемы нужны grid.cells и CFL не больше 1");
-    }
 }
 
 } // namespace
@@ -136,12 +148,12 @@ void check_config(const Config& config) {
 Config DataManager::read_config(const std::string& config_path) {
     const YAML::Node root = YAML::LoadFile(config_path);
     Config config;
-    config.gas = read_gas(root["gas"]);
     config.solver = read_method(root["method"]);
+    if (!config.solver.linear()) config.gas = read_gas(root["gas"]);
     config.domain = read_domain(root["domain"]);
-    config.initial = read_initial(root["initial"]);
+    config.initial = read_initial(root["initial"], config.solver.linear());
     config.grid = read_grid(root["grid"]);
-    config.boundary = read_boundary(root["boundary"]);
+    config.boundary = read_boundary(root["boundary"], config.solver.linear());
     config.output = read_output(root["output"]);
     check_config(config);
     return config;

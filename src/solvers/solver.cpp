@@ -30,29 +30,24 @@ std::vector<double> make_faces(const Config& config) {
 
 } // namespace
 
-bool Solver::is_valid_state(PrimitiveState state) {
-    return std::isfinite(state.density) && state.density > 0
-        && std::isfinite(state.velocity)
-        && std::isfinite(state.pressure) && state.pressure > 0;
-}
-
 Solver::Solver(Config config)
     : config(std::move(config)), grid(make_faces(this->config), this->config.grid.ghost_layers) {
     if (grid.ghost_layers() == 0 || grid.ghost_layers() > grid.size())
         throw std::invalid_argument("Число призрачных слоев должно быть от 1 до числа ячеек");
     if (!std::isfinite(this->config.gas.gamma) || this->config.gas.gamma <= 1
-            || !is_valid_state(this->config.initial.left) || !is_valid_state(this->config.initial.right)
+            || (!this->config.solver.linear() && (!is_valid_state(this->config.initial.left)
+                || !is_valid_state(this->config.initial.right)))
             || !(this->config.domain.x_min < this->config.domain.discontinuity
                  && this->config.domain.discontinuity < this->config.domain.x_max))
         throw std::invalid_argument("Некорректное начальное условие");
-    if (!std::isfinite(this->config.grid.cfl) || this->config.grid.cfl <= 0)
-        throw std::invalid_argument("CFL должен быть положительным");
+    if (!std::isfinite(this->config.grid.cfl) || this->config.grid.cfl <= 0 || this->config.grid.cfl > 1)
+        throw std::invalid_argument("CFL должен быть в интервале (0, 1]");
     if (!this->config.output.console_output && this->config.output.file.empty())
         throw std::invalid_argument("Не задан файл вывода");
     env = this->config.gas;
 
-    const auto left = to_conservative(this->config.initial.left);
-    const auto right = to_conservative(this->config.initial.right);
+    const auto left = cell_state(this->config.initial.left);
+    const auto right = cell_state(this->config.initial.right);
     for (std::size_t i = 0; i < grid.size(); ++i) {
         const double share = std::clamp((this->config.domain.discontinuity - grid.left_face(i))
                                         / grid.width(i), 0.0, 1.0); //если разрыв меньше 0 (вне ячейки), то значит в ячейке правое состояние,
@@ -64,6 +59,11 @@ Solver::Solver(Config config)
             share * left.energy + other * right.energy
         };
     }
+}
+
+ConservativeState Solver::cell_state(PrimitiveState state) const {
+    if (config.solver.linear()) return {state.density, 0, 0};
+    return to_conservative(state);
 }
 
 double Solver::current_time() const { return time; }
@@ -89,9 +89,9 @@ void Solver::fill_ghost_cells([[maybe_unused]] double current_time) {
                     ghost.c_state.momentum = -ghost.c_state.momentum;
                     break;
                 case BoundaryType::Fixed:
-                    if (!is_valid_state(boundary.state))
+                    if (!config.solver.linear() && !is_valid_state(boundary.state))
                         throw std::invalid_argument("Некорректное фиксированное состояние на границе");
-                    ghost.c_state = to_conservative(boundary.state);
+                    ghost.c_state = cell_state(boundary.state);
                     break;
                 case BoundaryType::Periodic:
                     ghost = grid.cell(is_left ? n - 1 - layer : layer);
@@ -108,17 +108,22 @@ void Solver::fill_ghost_cells([[maybe_unused]] double current_time) {
 void Solver::save_results(double current_time) {
     env = config.gas;
     std::vector<SolutionPoint> points;
+    auto add_point = [&](double x, std::size_t i) {
+        const auto& state = grid.cell(i).c_state;
+        if (config.solver.linear()) points.push_back({x, {state.density, 0, 0}, true});
+        else points.push_back({x, to_primitive(state)});
+    };
     if (config.output.mode == "point") {
         const double x = config.output.sample_x;
         if (!std::isfinite(x) || x < grid.face(0) || x > grid.face(grid.size()))
             throw std::invalid_argument("Точка вывода находится вне сетки");
         std::size_t i = 0;
         while (i + 1 < grid.size() && x >= grid.right_face(i)) ++i;
-        points.push_back({x, to_primitive(grid.cell(i).c_state)});
+        add_point(x, i);
     } else if (config.output.mode == "profile") {
         points.reserve(grid.size());
         for (std::size_t i = 0; i < grid.size(); ++i)
-            points.push_back({grid.center(i), to_primitive(grid.cell(i).c_state)});
+            add_point(grid.center(i), i);
     } else {
         throw std::invalid_argument("Неизвестный режим вывода");
     }

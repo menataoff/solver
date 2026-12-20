@@ -4,10 +4,6 @@
 
 #include <cmath>
 #include <stdexcept>
-#include <utility>
-
-GkrSolver::GkrSolver(Config config)
-    : KolganSolver(std::move(config), "gkr") {}
 
 reconstruction::CellFaceStates GkrSolver::reconstruct_cell_faces(
     std::size_t cell_index,
@@ -23,13 +19,7 @@ reconstruction::CellFaceStates GkrSolver::reconstruct_cell_faces(
     const Flux left = physical_flux(faces.left);
     const Flux right = physical_flux(faces.right);
     const auto& old = grid.cell(cell_index).c_state;
-    const double factor = dt / grid.width(cell_index);
-
-    const ConservativeState predicted{
-        old.density - factor * (right.mass_flux - left.mass_flux),
-        old.momentum - factor * (right.momentum_flux - left.momentum_flux),
-        old.energy - factor * (right.energy_flux - left.energy_flux)
-    };
+    const auto predicted = balance(old, left, right, dt / grid.width(cell_index));
     if (!std::isfinite(predicted.density) || predicted.density <= 0.0) {
         throw std::runtime_error("Некорректная плотность в предикторе ГКР");
     }

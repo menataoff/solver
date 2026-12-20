@@ -25,9 +25,15 @@ add_executable(solver
     src/reconstruction/kolgan.cpp
     src/solvers/kolgan.cpp
     src/solvers/gkr.cpp
+    src/solvers/linear.cpp
+    src/schemes/linear_schemes.cpp
+    src/riemann_solver/hll.cpp
+    src/riemann_solver/roe.cpp
+    src/riemann_solver/osher.cpp
     src/physics/physics.cpp
     src/riemann_solver/waves.cpp
     src/riemann_solver/riemann_solver.cpp
+    src/riemann_solver/numerical_flux.cpp
 )
 target_compile_features(solver PRIVATE cxx_std_17)
 target_include_directories(solver PRIVATE include)
