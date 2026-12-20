@@ -163,7 +163,7 @@ output:
 
 ### Параметры метода Ньютона
 
-Эти поля соответствуют аргументам [RiemannSolver::solve](include/riemann_solver/riemann_solver.hpp). При отсутствии полей используются текущие значения по умолчанию.
+Эти поля задают параметры итераций для [RiemannSolver::solve](include/riemann_solver/riemann_solver.hpp). При отсутствии полей используются текущие значения по умолчанию.
 
 ```yaml
 method:
@@ -210,10 +210,11 @@ grid: {cells: 200, ghost_layers: 2, cfl: 0.5}
 ```
 
 [Solver](include/solvers/solver.hpp) ведёт расчёт по времени, заполняет призрачные ячейки и сохраняет каждый слой.
-[GodunovSolver](src/solvers/godunov.cpp) берёт состояния двух соседних ячеек, вызывает [numerical_flux](src/riemann_solver/numerical_flux.cpp) и обновляет средние через разность потоков.
+[GodunovSolver](src/solvers/godunov.cpp) создаёт один [RiemannSolver](src/riemann_solver/riemann_solver.cpp) с настройками из конфигурации, на каждой грани вызывает `riemann.compute_flux(left, right)` и обновляет средние через разность потоков.
 [KolganSolver](src/solvers/kolgan.cpp) восстанавливает значения на краях ячеек по приращениям `rho, u, p` с ограничителем minmod.
 Для `kolgan` программа ограничивает фактический CFL значением 0.5 из-за осцилляций при больших шагах.
 [GkrSolver](src/solvers/gkr.cpp) дополнительно прогнозирует состояние к середине шага, усредняя исходные и предсказанные примитивные переменные.
+Методы `solve()` и `sample()` дают полное точное решение и его отбор. Выбор метода из конфигурации действует в `compute_flux()`.
 При образовании вакуума поток Ошера использует точный отбор при S = 0.
 
 ## Линейный перенос

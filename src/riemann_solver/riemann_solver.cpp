@@ -1,9 +1,43 @@
 #include "riemann_solver/riemann_solver.hpp"
 #include "physics/physics.hpp"
-#include "state/state.hpp"
+#include "data_manager/config.hpp"
+#include <stdexcept>
 
 #include <cmath>
 #include <algorithm>
+
+RiemannSolver::RiemannSolver(const SolverConfig& config)
+    : max_iterations(config.max_iterations_pressure), tolerance(config.epsilon_pressure) {
+    const auto& name = config.riemann_solver;
+    if (name == "exact") method = Method::Exact;
+    else if (name == "hll") method = Method::Hll;
+    else if (name == "hllc") method = Method::Hllc;
+    else if (name == "roe") method = Method::Roe;
+    else if (name == "osher") method = Method::Osher;
+    else throw std::invalid_argument("Неизвестный решатель здаачи Римана");
+}
+
+Flux RiemannSolver::compute_flux(PrimitiveState left, PrimitiveState right) {
+    if (!is_valid_state(left) || !is_valid_state(right))
+        throw std::runtime_error("Некорректное состояние газа на грани");
+
+    switch (method) {
+        case Method::Exact: return exact_flux(left, right);
+        case Method::Hll:   return hll_flux(left, right);
+        case Method::Hllc:  return hllc_flux(left, right);
+        case Method::Roe:   return roe_flux(left, right);
+        case Method::Osher: return osher_flux(left, right);
+    }
+    throw std::logic_error("Неизвестный метод расчёта потока");
+}
+
+Flux RiemannSolver::exact_flux(PrimitiveState left, PrimitiveState right) {
+    const auto solution = solve(left, right);
+    const auto state = sample(solution, 0);
+    if (solution.vacuum && state.density == 0 && state.pressure == 0) return {};
+    if (!is_valid_state(state)) throw std::runtime_error("Некорректное решение задачи Римана");
+    return physical_flux(state);
+}
 
 double RiemannSolver::acoustic_pressure_guess(PrimitiveState left, PrimitiveState right) {
     double a_l = sound_speed(left);
@@ -37,13 +71,13 @@ double RiemannSolver::guessp(PrimitiveState left, PrimitiveState right) { // Н�
     return two_shock_pressure_guess(left, right);
 }
 
-double RiemannSolver::find_star_pressure(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure) {
+double RiemannSolver::find_star_pressure(PrimitiveState left, PrimitiveState right) {
 
     auto F = [](double p_star, PrimitiveState left, PrimitiveState right) { return wave_function(p_star, left) + wave_function(p_star, right) + right.velocity - left.velocity; };
     auto F_derivative = [](double p_star, PrimitiveState left, PrimitiveState right) { return wave_function_derivative(p_star, left) + wave_function_derivative(p_star, right); };
 
     double p_old = guessp(left, right);
-    for (std::size_t iter = 0; iter < max_iterations_pressure; ++iter) {
+    for (std::size_t iter = 0; iter < max_iterations; ++iter) {
         double p_new = p_old - F(p_old, left, right) / F_derivative(p_old, left, right);
         if (p_new <= 0) {
             p_old = two_rarefaction_pressure_guess(left, right);
@@ -51,7 +85,7 @@ double RiemannSolver::find_star_pressure(PrimitiveState left, PrimitiveState rig
         }
 
         double error = 2 * std::abs(p_new - p_old) / (p_new + p_old);
-        if (error < epsilon_pressure) {
+        if (error < tolerance) {
             return p_new;
         }
         p_old = p_new;
@@ -84,7 +118,7 @@ Wave RiemannSolver::find_wave(PrimitiveState state, PrimitiveState star_state, W
         double shock_speed = state.velocity + sigma*sound_speed(state)*std::sqrt(((gamma + 1) * (star_state.pressure / state.pressure) + gamma - 1) / (2*gamma));
         wave.shock_speed = shock_speed;
         return wave;
-    } 
+    }
     RarefactionWave wave;
     double head_speed = state.velocity + sigma*sound_speed(state);
     double tail_speed = star_state.velocity + sigma*sound_speed(star_state);
@@ -93,7 +127,7 @@ Wave RiemannSolver::find_wave(PrimitiveState state, PrimitiveState star_state, W
     return wave;
 }
 
-RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, std::size_t max_iterations_pressure, double epsilon_pressure) {
+RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right) {
     RiemannSolution sol{}; //состояния инициилизировались нулевыми значениями
     sol.left_state = left;
     sol.right_state = right;
@@ -108,7 +142,7 @@ RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, 
         //звездных состояний по сути не существует, их не определяем
     }
 
-    double p_star = find_star_pressure(left, right, max_iterations_pressure, epsilon_pressure);
+    double p_star = find_star_pressure(left, right);
     double u_star = find_star_velocity(p_star, left, right);
     double left_rho_star = find_star_density(p_star, left);
     double right_rho_star = find_star_density(p_star, right);
@@ -130,7 +164,7 @@ RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right, 
 
 //sample определяет состояние вдоль автомодельной переменной
 PrimitiveState RiemannSolver::sample(const RiemannSolution& solution, double S) {
-    //если у нас вакуум то точно имеется две ВР. Если S <= скорости головы левой волны, то это левый исходный газ, иначе 
+    //если у нас вакуум то точно имеется две ВР. Если S <= скорости головы левой волны, то это левый исходный газ, иначе
     //если меньше скорости хвоста левой ВР, это веер разрежения и вызвается sample_fan
     //аналогично для правой волны
     if (solution.vacuum) {
@@ -140,7 +174,7 @@ PrimitiveState RiemannSolver::sample(const RiemannSolution& solution, double S) 
         if (S < left.tail_speed) return sample_inside_rarefaction(solution.left_state, WaveDirection::Left, S);
         if (S >= right.head_speed) return solution.right_state;
         if (S > right.tail_speed) return sample_inside_rarefaction(solution.right_state, WaveDirection::Right, S);
-        return {}; 
+        return {};
     }
 
     //если автомод переменная меньше звездной скорости, то это означает что мы наблюдаем за газом слева от контактного разрыва

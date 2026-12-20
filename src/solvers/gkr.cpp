@@ -1,16 +1,15 @@
 #include "solvers/gkr.hpp"
 #include "physics/physics.hpp"
-#include "reconstruction/kolgan.hpp"
 
 #include <cmath>
 #include <stdexcept>
 
-reconstruction::CellFaceStates GkrSolver::reconstruct_cell_faces(
+KolganSolver::CellFaceStates GkrSolver::reconstruct_cell_faces(
     std::size_t cell_index,
     const PrimitiveState& center,
     const PrimitiveState& increment,
     double dt) const {
-    const auto faces = reconstruction::kolgan_face_states(center, increment);
+    const auto faces = face_states(center, increment);
     if (!is_valid_state(faces.left) || !is_valid_state(faces.right)) {
         throw std::runtime_error(
             "Некорректное состояние на краю ячейки в предикторе ГКР");
@@ -34,5 +33,5 @@ reconstruction::CellFaceStates GkrSolver::reconstruct_cell_faces(
         0.5 * center.velocity + 0.5 * predicted_center.velocity,
         0.5 * center.pressure + 0.5 * predicted_center.pressure
     };
-    return reconstruction::kolgan_face_states(half_center, increment);
+    return face_states(half_center, increment);
 }

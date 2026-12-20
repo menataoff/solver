@@ -1,14 +1,49 @@
 #include "solvers/kolgan.hpp"
-#include "reconstruction/kolgan.hpp"
 
+#include <algorithm>
 #include <vector>
 
-reconstruction::CellFaceStates KolganSolver::reconstruct_cell_faces(
+static double minmod(double a, double b) {
+    if (a > 0 && b > 0) return std::min(a, b);
+    if (a < 0 && b < 0) return std::max(a, b);
+    return 0;
+}
+
+static PrimitiveState cell_increment(
+    const PrimitiveState& left,
+    const PrimitiveState& center,
+    const PrimitiveState& right) {
+    return {
+        minmod(center.density - left.density, right.density - center.density),
+        minmod(center.velocity - left.velocity, right.velocity - center.velocity),
+        minmod(center.pressure - left.pressure, right.pressure - center.pressure),
+    };
+}
+
+KolganSolver::CellFaceStates KolganSolver::face_states(
+    const PrimitiveState& center,
+    const PrimitiveState& increment) {
+    const PrimitiveState left{
+        center.density - 0.5 * increment.density,
+        center.velocity - 0.5 * increment.velocity,
+        center.pressure - 0.5 * increment.pressure
+    };
+
+    const PrimitiveState right{
+        center.density + 0.5 * increment.density,
+        center.velocity + 0.5 * increment.velocity,
+        center.pressure + 0.5 * increment.pressure
+    };
+
+    return {left, right};
+}
+
+KolganSolver::CellFaceStates KolganSolver::reconstruct_cell_faces(
     std::size_t /*cell_index*/,
     const PrimitiveState& center,
     const PrimitiveState& increment,
     double /*dt*/) const {
-    return reconstruction::kolgan_face_states(center, increment);
+    return face_states(center, increment);
 }
 
 void KolganSolver::compute_fluxes(double dt) {
@@ -24,12 +59,12 @@ void KolganSolver::compute_fluxes(double dt) {
 
     centers.push_back(to_primitive(grid.right_ghost(0).c_state));
 
-    std::vector<reconstruction::CellFaceStates> edges;
+    std::vector<CellFaceStates> edges;
     edges.reserve(n);
 
     for (std::size_t i = 0; i < n; ++i) {
         const auto& center = centers[i + 1];
-        const auto increment = reconstruction::kolgan_increment(
+        const auto increment = cell_increment(
             centers[i], center, centers[i + 2]);
 
         edges.push_back(reconstruct_cell_faces(i, center, increment, dt));
@@ -50,12 +85,12 @@ void KolganSolver::compute_fluxes(double dt) {
         right.velocity = -right.velocity;
     }
 
-    grid.flux(0) = face_flux(left, edges.front().left);
+    grid.flux(0) = riemann.compute_flux(left, edges.front().left);
     for (std::size_t face = 1; face < n; ++face) {
-        grid.flux(face) = face_flux(
+        grid.flux(face) = riemann.compute_flux(
             edges[face - 1].right,
             edges[face].left);
     }
 
-    grid.flux(n) = face_flux(edges.back().right, right);
+    grid.flux(n) = riemann.compute_flux(edges.back().right, right);
 }

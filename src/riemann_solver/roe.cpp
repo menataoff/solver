@@ -1,4 +1,4 @@
-#include "riemann_solver/numerical_flux.hpp"
+#include "riemann_solver/riemann_solver.hpp"
 #include "physics/physics.hpp"
 
 #include <algorithm>
@@ -16,7 +16,7 @@ static double entropy_fix(double lambda, double lambda_l, double lambda_r) {
     return std::abs(lambda);
 }
 
-Flux roe_flux(PrimitiveState left, PrimitiveState right) {
+Flux RiemannSolver::roe_flux(PrimitiveState left, PrimitiveState right) {
     double sqrt_l = std::sqrt(left.density);
     double sqrt_r = std::sqrt(right.density);
 

@@ -1,4 +1,4 @@
-#include "riemann_solver/numerical_flux.hpp"
+#include "riemann_solver/riemann_solver.hpp"
 #include "physics/physics.hpp"
 
 #include <algorithm>
@@ -11,7 +11,7 @@ static std::pair<double, double> wave_speeds(PrimitiveState left, PrimitiveState
             std::max(left.velocity + a_l, right.velocity + a_r)};
 }
 
-Flux hll_flux(PrimitiveState left, PrimitiveState right) {
+Flux RiemannSolver::hll_flux(PrimitiveState left, PrimitiveState right) {
     const auto [s_l, s_r] = wave_speeds(left, right);
     Flux f_l = physical_flux(left);
     Flux f_r = physical_flux(right);
@@ -39,7 +39,7 @@ Flux hll_flux(PrimitiveState left, PrimitiveState right) {
     return flux;
 }
 
-Flux hllc_flux(PrimitiveState left, PrimitiveState right) {
+Flux RiemannSolver::hllc_flux(PrimitiveState left, PrimitiveState right) {
     const auto [s_l, s_r] = wave_speeds(left, right);
     Flux f_l = physical_flux(left);
     Flux f_r = physical_flux(right);

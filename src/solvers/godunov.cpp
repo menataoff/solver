@@ -1,7 +1,6 @@
 #include "solvers/godunov.hpp"
 
 #include "physics/physics.hpp"
-#include "riemann_solver/numerical_flux.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -25,14 +24,6 @@ double GodunovSolver::stable_dt() const {
     return cfl * dt;
 }
 
-Flux GodunovSolver::face_flux(PrimitiveState left, PrimitiveState right) const {
-    if (!is_valid_state(left) || !is_valid_state(right)) {
-        throw std::runtime_error("Некорректное состояние газа на грани");
-    }
-
-    return numerical_flux(left, right, config.solver);
-}
-
 void GodunovSolver::compute_fluxes(double /*dt*/) {
     const std::size_t n = grid.size();
 
@@ -46,7 +37,7 @@ void GodunovSolver::compute_fluxes(double /*dt*/) {
 
         const auto left = to_primitive(ul);
         const auto right = to_primitive(ur);
-        grid.flux(face) = face_flux(left, right);
+        grid.flux(face) = riemann.compute_flux(left, right);
     }
 }
 

@@ -1,4 +1,4 @@
-#include "riemann_solver/numerical_flux.hpp"
+#include "riemann_solver/riemann_solver.hpp"
 #include "riemann_solver/waves.hpp"
 #include "physics/physics.hpp"
 
@@ -29,8 +29,8 @@ static void add_wave(Flux& flux, PrimitiveState from, PrimitiveState to, WaveDir
     else add_jump(flux, sonic, to);
 }
 
-Flux osher_flux(PrimitiveState left, PrimitiveState right) {
-    if (has_vacuum(left, right)) return exact_flux(left, right, {});
+Flux RiemannSolver::osher_flux(PrimitiveState left, PrimitiveState right) {
+    if (has_vacuum(left, right)) return exact_flux(left, right);
 
     const double p = two_rarefaction_pressure_guess(left, right);
     const double rho_l = left.density * std::pow(p / left.pressure, 1 / env.gamma);

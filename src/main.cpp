@@ -31,10 +31,8 @@ std::vector<SolutionPoint> sample_solution(RiemannSolver& solver, const RiemannS
 }
 
 void run_exact(DataManager& manager, const Config& config) {
-    RiemannSolver solver;
-    RiemannSolution solution = solver.solve(config.initial.left, config.initial.right,
-                                             config.solver.max_iterations_pressure,
-                                             config.solver.epsilon_pressure);
+    RiemannSolver solver(config.solver);
+    const auto solution = solver.solve(config.initial.left, config.initial.right);
     auto data = sample_solution(solver, solution, config);
     manager.write_output(config.output, data);
 }

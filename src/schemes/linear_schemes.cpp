@@ -1,5 +1,4 @@
 #include "schemes/linear_schemes.hpp"
-#include "reconstruction/minmod.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +15,7 @@ bool is_linear_scheme(const std::string& scheme) {
 }
 
 static double limiter(double r, const std::string& scheme) {
-    if (scheme == "tvd_minmod") return reconstruction::minmod(r, 1);
+    if (scheme == "tvd_minmod") return std::clamp(r, 0.0, 1.0);
     if (scheme == "tvd_vanleer") return (r + std::abs(r)) / (1 + std::abs(r));
     if (scheme == "tvd_superbee") return std::max({0.0, std::min(2*r, 1.0), std::min(r, 2.0)});
     if (scheme == "tvd_mc") return std::max(0.0, std::min({2*r, 0.5*(1+r), 2.0}));
