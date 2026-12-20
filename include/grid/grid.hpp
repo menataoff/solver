@@ -31,7 +31,7 @@ public:
     double center(std::size_t index) const;
     double width(std::size_t index) const;
 private:
-    std::vector<Cell> cells; // физические и призрачные ячейки
+    std::vector<Cell> cells; // физические и фиктивные ячейки
     std::vector<double> faces; // грани физических ячеек
     std::vector<Flux> fluxes; // по одному потоку на физическую грань
     std::size_t cell_count;

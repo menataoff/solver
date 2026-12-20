@@ -1,6 +1,8 @@
 #include "data_manager/data_manager.hpp"
 #include "riemann_solver/riemann_solver.hpp"
 #include "solvers/godunov.hpp"
+#include "solvers/kolgan.hpp"
+#include "solvers/gkr.hpp"
 
 #include <exception>
 #include <utility>
@@ -38,6 +40,18 @@ int main(int argc, char* argv[]) {
 
         if (config.solver.solver == "godunov") {
             GodunovSolver solver(std::move(config));
+            solver.solve();
+            return 0;
+        }
+
+        if (config.solver.solver == "kolgan") {
+            KolganSolver solver(std::move(config));
+            solver.solve();
+            return 0;
+        }
+
+        if (config.solver.solver == "gkr") {
+            GkrSolver solver(std::move(config));
             solver.solve();
             return 0;
         }

@@ -119,11 +119,16 @@ void check_config(const Config& config) {
         throw std::runtime_error("Нужно положительное время и минимум две точки профиля");
     if (!output.console_output && output.file.empty())
         throw std::runtime_error("Не задан output.file");
+    
+    const auto& scheme = config.solver.solver;
     if (config.solver.riemann_solver != "exact"
-            || (config.solver.solver != "none" && config.solver.solver != "godunov"))
-        throw std::runtime_error("Доступны только exact/none и exact/godunov");
-    if (config.solver.solver == "godunov" && (config.grid.cells == 0 || config.grid.cfl > 1))
-        throw std::runtime_error("Для godunov нужны grid.cells и CFL не больше 1");
+            || (scheme != "none" && scheme != "godunov"
+                && scheme != "kolgan" && scheme != "gkr")) {
+        throw std::runtime_error("Доступны exact/none, exact/godunov, exact/kolgan и exact/gkr");
+    }
+    if (scheme != "none" && (config.grid.cells == 0 || config.grid.cfl > 1.0)) {
+        throw std::runtime_error("Для сеточной схемы нужны grid.cells и CFL не больше 1");
+    }
 }
 
 } // namespace
