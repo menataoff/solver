@@ -119,9 +119,18 @@ void check_config(const Config& config) {
         throw std::runtime_error("Нужно положительное время и минимум две точки профиля");
     if (!output.console_output && output.file.empty())
         throw std::runtime_error("Не задан output.file");
-    if (config.solver.riemann_solver != "exact"
-            || (config.solver.solver != "none" && config.solver.solver != "godunov"))
-        throw std::runtime_error("Доступны только exact/none и exact/godunov");
+    const auto& solver = config.solver.riemann_solver;
+    const auto& scheme = config.solver.solver;
+
+    if (solver != "exact" && solver != "hll" && solver != "hllc"
+            && solver != "roe" && solver != "osher")
+        throw std::runtime_error("Доступные решатели: exact, hll, hllc, roe, osher");
+
+    if (scheme != "none" && scheme != "godunov")
+        throw std::runtime_error("Доступные схемы: none, godunov");
+
+    if (scheme == "none" && solver != "exact")
+        throw std::runtime_error("Для none доступен только точный решатель");
     if (config.solver.solver == "godunov" && (config.grid.cells == 0 || config.grid.cfl > 1))
         throw std::runtime_error("Для godunov нужны grid.cells и CFL не больше 1");
 }

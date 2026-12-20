@@ -1,6 +1,7 @@
 #include "solvers/godunov.hpp"
 
 #include "physics/physics.hpp"
+#include "riemann_solver/numerical_flux.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -9,9 +10,9 @@
 #include <vector>
 
 GodunovSolver::GodunovSolver(Config config) : Solver(std::move(config)) {
-    if (this->config.solver.riemann_solver != "exact"
-            || this->config.solver.solver != "godunov")
-        throw std::invalid_argument("Для GodunovSolver нужен метод exact/godunov");
+    if (this->config.solver.solver != "godunov")
+        throw std::invalid_argument("Для GodunovSolver нужна схема godunov");
+
     if (this->config.grid.cfl > 1)
         throw std::invalid_argument("Для схемы Годунова CFL должен быть не больше 1");
 }
@@ -39,15 +40,7 @@ void GodunovSolver::update_grid(double dt) {
         const auto right = to_primitive(ur);
         if (!is_valid_state(left) || !is_valid_state(right))
             throw std::runtime_error("Некорректное состояние газа на грани");
-        const auto solution = riemann.solve(left, right,
-            config.solver.max_iterations_pressure, config.solver.epsilon_pressure);
-        const auto state = riemann.sample(solution, 0.0);
-        if (solution.vacuum && state.density == 0 && state.pressure == 0) {
-            grid.flux(face) = {0, 0, 0};
-        } else {
-            if (!is_valid_state(state)) throw std::runtime_error("Некорректное решение задачи Римана");
-            grid.flux(face) = physical_flux(state);
-        }
+        grid.flux(face) = numerical_flux(left, right, config.solver);
     }
 
     std::vector<ConservativeState> next(n);

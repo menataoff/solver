@@ -24,6 +24,7 @@ add_executable(solver
     src/physics/physics.cpp
     src/riemann_solver/waves.cpp
     src/riemann_solver/riemann_solver.cpp
+    src/riemann_solver/numerical_flux.cpp
 )
 target_compile_features(solver PRIVATE cxx_std_17)
 target_include_directories(solver PRIVATE include)
