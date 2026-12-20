@@ -163,10 +163,13 @@ void check_config(const Config& config) {
     }
 
     const auto& reconstruction = config.solver.reconstruction;
-    if (reconstruction != "minmod" && reconstruction != "semenov_sequential") {
-        throw std::runtime_error("Для method.reconstruction доступны minmod и semenov_sequential");
+    const bool use_semenov = reconstruction == "semenov_sequential"
+        || reconstruction == "semenov_simultaneous";
+    if (reconstruction != "minmod" && !use_semenov) {
+        throw std::runtime_error(
+            "Для method.reconstruction доступны minmod, semenov_sequential и semenov_simultaneous");
     }
-    if (reconstruction == "semenov_sequential" && scheme != "kolgan" && scheme != "gkr") {
+    if (use_semenov && scheme != "kolgan" && scheme != "gkr") {
         throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");
     }
 
