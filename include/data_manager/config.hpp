@@ -1,6 +1,7 @@
 #pragma once
 
 #include "boundary/boundary.hpp"
+#include "reconstruction/semenov.hpp"
 #include "state/state.hpp"
 
 #include <cstddef>
@@ -48,9 +49,11 @@ struct OutputConfig {
     double sample_time;
     std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
     std::size_t save_every = 1;
+    std::string reconstruction_file;
 };
 
 enum class CrossEnergy { Internal, Total, Weighted };
+enum class ReconstructionVariables { Characteristic, Conservative };
 
 struct SolverConfig {
     std::string riemann_solver; // Локальная задача Римана
@@ -59,6 +62,8 @@ struct SolverConfig {
     double epsilon_pressure = 1e-6;
     //задание метода реконструкции
     std::string reconstruction = "minmod";
+    ReconstructionVariables reconstruction_variables = ReconstructionVariables::Characteristic;
+    reconstruction::SemenovStart semenov_start = reconstruction::SemenovStart::Minmod;
     double speed = 0;
 
     CrossEnergy energy = CrossEnergy::Internal;
@@ -69,6 +74,9 @@ struct SolverConfig {
         return solver == "cross";
     } //убрать это задаем вязкость просто двумя числами это вполне однозначно
     bool linear() const { return riemann_solver == "linear"; }
+    bool semenov() const {
+        return reconstruction == "semenov_sequential" || reconstruction == "semenov_simultaneous";
+    }
 };
 
 struct CavityConfig {

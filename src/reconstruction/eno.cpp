@@ -17,7 +17,8 @@ double second_difference(const std::array<double, 5>& averages, std::size_t firs
 } // namespace
 
 // CHECK: ENO3_RECON
-double eno3(const std::array<double, 5>& averages, CellFace face) {
+double eno3(const std::array<double, 5>& averages, CellFace face,
+            std::array<double, 3>* weights) {
     const double left_difference = averages[2] - averages[1];
     const double right_difference = averages[3] - averages[2];
 
@@ -31,6 +32,10 @@ double eno3(const std::array<double, 5>& averages, CellFace face) {
         --stencil_start;
     }
 
+    if (weights) {
+        weights->fill(0.0);
+        (*weights)[stencil_start] = 1.0;
+    }
     return stencil_face_value(averages, stencil_start, face);
 }
 

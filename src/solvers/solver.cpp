@@ -90,6 +90,13 @@ void Solver::solve() {
             throw std::runtime_error("Схема вернула некорректный шаг времени");
         advance(std::min(allowed, end_time - time));
     }
+    if (!config.output.reconstruction_file.empty()) {
+        save_reconstruction(data_manager);
+    }
+    if (config.solver.semenov()) {
+        data_manager.log("Проходы Семёнова — всего " + std::to_string(semenov_passes.total)
+            + ", максимум на одну скалярную реконструкцию " + std::to_string(semenov_passes.maximum));
+    }
 }
 
 void Solver::advance(double dt) {

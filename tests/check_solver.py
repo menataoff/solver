@@ -1,4 +1,6 @@
 """Запуск из корня проекта: python3 tests/check_solver.py build/solver"""
+import csv
+import json
 import math
 from pathlib import Path
 import subprocess
@@ -44,6 +46,35 @@ assert len(rows) == 100
 assert all(rho > 0 and p > 0 and math.isfinite(u + rho + p) for x, rho, u, p in rows)
 print("WENO-5: положительная плотность и давление в тесте Торо 2")
 
+eno = Path("examples/sod_rk3_eno3.yaml").read_text().replace("mode: point", "mode: profile")
+eno_conservative = eno.replace(
+    "  reconstruction: eno3",
+    "  reconstruction: eno3\n  reconstruction_variables: conservative",
+)
+with tempfile.TemporaryDirectory() as folder:
+    for scheme, config, components, time in (
+        ("eno3", eno_conservative, {"rho", "momentum", "energy"}, 0.25),
+        ("weno5", toro2, {"w1", "w2", "w3"}, 0.15),
+    ):
+        report = Path(folder) / f"{scheme}.csv"
+        rows = run(config.rstrip() + "\n  reconstruction_file: " + json.dumps(report.as_posix()) + "\n")
+        with report.open(newline="") as stream:
+            diagnostics = list(csv.DictReader(stream))
+        assert len(rows) == 100 and len(diagnostics) == 6 * len(rows)
+        assert {row["component"] for row in diagnostics} == components
+        assert {float(row["time"]) for row in diagnostics} == {time}
+        for row in diagnostics:
+            weights = [float(row[f"w{i}"]) for i in range(3)]
+            assert all(0 <= weight <= 1 for weight in weights) and math.isclose(sum(weights), 1.0)
+            if scheme == "eno3":
+                stencil = int(row["stencil"])
+                assert 0 <= stencil < 3 and weights[stencil] == 1
+            else:
+                assert row["stencil"] == ""
+        if scheme == "eno3":
+            assert rows != run(eno)
+print("ENO-3: консервативная реконструкция. ENO-3 и WENO-5: CSV на конечном времени")
+
 for scheme in ("upwind", "lax_friedrichs", "lax_wendroff", "beam_warming",
                "tvd_minmod", "tvd_vanleer", "tvd_superbee", "tvd_mc"):
     config = linear.replace("tvd_minmod", scheme)
@@ -57,6 +88,23 @@ for scheme in ("upwind", "lax_friedrichs", "lax_wendroff", "beam_warming",
                     expected = float((x - speed * 0.25) % 1 < 0.5)
                     assert abs(q - expected) < 1e-10, (scheme, speed, x, q)
 print("Перенос: 8 схем, три скорости, два CFL")
+
+upwind = linear.replace("scheme: tvd_minmod", "scheme: upwind")
+first_order = run(upwind)
+for reconstruction, start in (
+    ("semenov_sequential", "zero"),
+    ("semenov_sequential", "minmod"),
+    ("semenov_sequential", "vanleer"),
+    ("semenov_simultaneous", "minmod"),
+):
+    config = upwind.replace("  speed:", f"  reconstruction: {reconstruction}\n  semenov_start: {start}\n  speed:")
+    rows = run(config)
+    values = [q for x, q in rows]
+    assert len(values) == 100 and math.isclose(sum(values), 50)
+    assert rows != first_order
+    variation = sum(abs(a - b) for a, b in zip(values, values[1:] + values[:1]))
+    assert variation <= 2.0 + 1e-10
+print("Перенос Семёнова: три начальных наклона и одновременный проход")
 
 for speed, pressure, flux, scheme in [(7, 1, "osher", "godunov"), (2, 0.4, "exact", "kolgan")]:
     config = gas.replace("solver: exact", "solver: " + flux).replace("scheme: godunov", "scheme: " + scheme)

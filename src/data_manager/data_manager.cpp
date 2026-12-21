@@ -45,19 +45,6 @@ void write_csv(std::ostream& out, const std::vector<SolutionPoint2D>& data) {
     }
 }
 
-template<typename Point>
-std::string save_file(const std::string& path, const std::vector<Point>& data, bool overwrite) {
-    fs::path file = output_path(path, overwrite);
-    if (file.has_parent_path()) fs::create_directories(file.parent_path());
-
-    std::ofstream out(file);
-    if (!out) throw std::runtime_error("Не удалось открыть " + file.string());
-    write_csv(out, data);
-    out.close();
-    if (!out) throw std::runtime_error("Не удалось записать " + file.string());
-    return file.string();
-}
-
 } // namespace
 
 void DataManager::log(const std::string& message) {
@@ -66,7 +53,20 @@ void DataManager::log(const std::string& message) {
 
 std::string DataManager::save_csv(const std::string& path, const std::vector<SolutionPoint>& data,
                                   bool overwrite) {
-    return save_file(path, data, overwrite);
+    return save_csv(path, overwrite, [&](std::ostream& out) { write_csv(out, data); });
+}
+
+std::string DataManager::save_csv(const std::string& path, bool overwrite,
+                                  const std::function<void(std::ostream&)>& write) {
+    fs::path file = output_path(path, overwrite);
+    if (file.has_parent_path()) fs::create_directories(file.parent_path());
+
+    std::ofstream out(file);
+    if (!out) throw std::runtime_error("Не удалось открыть " + file.string());
+    write(out);
+    out.close();
+    if (!out) throw std::runtime_error("Не удалось записать " + file.string());
+    return file.string();
 }
 
 void DataManager::write_output(const OutputConfig& output, const std::vector<SolutionPoint>& data) {
@@ -81,5 +81,6 @@ void DataManager::write_output(const OutputConfig& output, const std::vector<Sol
 
 void DataManager::write_output(const OutputConfig& output, const std::vector<SolutionPoint2D>& data) {
     if (output.console_output) write_csv(std::cout, data);
-    else log("Результат сохранён в " + save_file(output.file, data, output.overwrite));
+    else log("Результат сохранён в " + save_csv(output.file, output.overwrite,
+        [&](std::ostream& out) { write_csv(out, data); }));
 }

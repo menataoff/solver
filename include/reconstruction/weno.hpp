@@ -6,6 +6,7 @@
 
 namespace reconstruction {
 
-double weno5(const std::array<double, 5>& averages, CellFace face);
+double weno5(const std::array<double, 5>& averages, CellFace face,
+             std::array<double, 3>* weights = nullptr);
 
 } // namespace reconstruction

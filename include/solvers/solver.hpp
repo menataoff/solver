@@ -16,11 +16,13 @@ protected:
     double current_time() const;
 
     Config config;
+    reconstruction::SemenovPasses semenov_passes;
 
 private:
     virtual void apply_boundary() = 0;
     virtual double face(std::size_t index) const = 0;
     virtual PrimitiveState cell_solution(std::size_t index) const = 0;
+    virtual void save_reconstruction(DataManager&) {}
     std::vector<SolutionPoint> get_solution() const;
     void save_results();
     void advance(double dt);
