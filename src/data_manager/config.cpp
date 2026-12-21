@@ -166,13 +166,13 @@ void check_config(const Config& config) {
     const auto& reconstruction = config.solver.reconstruction;
     const bool use_semenov = reconstruction == "semenov_sequential"
         || reconstruction == "semenov_simultaneous";
-    const bool use_eno3 = reconstruction == "eno3";
-    if (reconstruction != "minmod" && !use_semenov && !use_eno3) {
+    const bool use_rk3_reconstruction = reconstruction == "eno3" || reconstruction == "weno5";
+    if (reconstruction != "minmod" && !use_semenov && !use_rk3_reconstruction) {
         throw std::runtime_error(
-            "Для method.reconstruction доступны minmod, semenov_sequential, semenov_simultaneous и eno3");
+            "Для method.reconstruction доступны minmod, semenov_sequential, semenov_simultaneous, eno3 и weno5");
     }
-    if ((scheme == "rk3") != use_eno3) {
-        throw std::runtime_error("Схема rk3 и реконструкция eno3 должны использоваться вместе");
+    if ((scheme == "rk3") != use_rk3_reconstruction) {
+        throw std::runtime_error("Для rk3 нужна реконструкция eno3 или weno5. Обе доступны только для rk3");
     }
     if (use_semenov && scheme != "kolgan" && scheme != "gkr") {
         throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");

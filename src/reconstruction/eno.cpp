@@ -8,19 +8,6 @@ namespace reconstruction {
 
 namespace {
 
-// Коэффициенты формул на гранях умножены на 6. Строки соответствуют S0, S1 и S2.
-constexpr std::array<std::array<double, 3>, 3> left_coefficients{{
-    {-1.0, 5.0, 2.0},
-    {2.0, 5.0, -1.0},
-    {11.0, -7.0, 2.0},
-}};
-
-constexpr std::array<std::array<double, 3>, 3> right_coefficients{{
-    {2.0, -7.0, 11.0},
-    {-1.0, 5.0, 2.0},
-    {2.0, 5.0, -1.0},
-}};
-
 double second_difference(const std::array<double, 5>& averages, std::size_t first) {
     const double left = averages[first + 1] - averages[first];
     const double right = averages[first + 2] - averages[first + 1];
@@ -44,13 +31,7 @@ double eno3(const std::array<double, 5>& averages, CellFace face) {
         --stencil_start;
     }
 
-    const auto& coefficients = face == CellFace::Left
-        ? left_coefficients[stencil_start]
-        : right_coefficients[stencil_start];
-    const double center = averages[2];
-    return center + (coefficients[0] * (averages[stencil_start] - center)
-                   + coefficients[1] * (averages[stencil_start + 1] - center)
-                   + coefficients[2] * (averages[stencil_start + 2] - center)) / 6.0;
+    return stencil_face_value(averages, stencil_start, face);
 }
 
 } // namespace reconstruction

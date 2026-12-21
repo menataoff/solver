@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -49,15 +50,32 @@ void Rk3Solver::compute_fluxes(double /*dt*/) {
             face_waves[component] = reconstruct_face(characteristic_averages[component], side);
         }
 
-        const auto conservative = basis.from_characteristic(face_waves);
-        if (conservative.density > 0.0) {
-            const auto state = to_primitive(conservative);
-            if (is_valid_state(state)) {
-                return state;
+        const auto face_state = basis.from_characteristic(face_waves);
+        const auto& average = window[2];
+        const auto scale_from_average = [&](double theta) {
+            const double average_weight = 1.0 - theta;
+            return ConservativeState{
+                average_weight * average.density + theta * face_state.density,
+                average_weight * average.momentum + theta * face_state.momentum,
+                average_weight * average.energy + theta * face_state.energy,
+            };
+        };
+
+        // CHECK: POSITIVITY
+        // Сжимаем к среднему по (22.7). Проверяем и состояние на грани,
+        // и оставшуюся часть среднего 2 * average - limited.
+        for (double theta = 1.0; theta >= std::numeric_limits<double>::epsilon(); theta *= 0.5) {
+            const auto limited = scale_from_average(theta);
+            const auto remainder = scale_from_average(-theta);
+            if (limited.density > 0.0 && remainder.density > 0.0) {
+                const auto state = to_primitive(limited);
+                if (is_valid_state(state) && is_valid_state(to_primitive(remainder))) {
+                    return state;
+                }
             }
         }
 
-        return to_primitive(window[2]);
+        return to_primitive(average);
     };
 
     // Физическая ячейка i находится в averages[i + 2].

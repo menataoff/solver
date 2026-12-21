@@ -29,6 +29,7 @@ add_executable(solver
     src/state/state.cpp
     src/reconstruction/semenov.cpp
     src/reconstruction/eno.cpp
+    src/reconstruction/weno.cpp
     src/solvers/kolgan.cpp
     src/solvers/gkr.cpp
     src/solvers/linear.cpp

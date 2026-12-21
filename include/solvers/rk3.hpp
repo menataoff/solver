@@ -1,6 +1,6 @@
 #pragma once
 
-#include "reconstruction/eno.hpp"
+#include "reconstruction/stencils.hpp"
 #include "solvers/godunov.hpp"
 
 #include <array>

@@ -38,6 +38,12 @@ for scheme in ("godunov", "kolgan", "gkr"):
         assert 0.25 < rows[50][3] < 0.4, (scheme, flux, rows[50])
 print("Сод: 15 сочетаний схем и потоков")
 
+toro2 = Path("examples/toro2_rk3_weno5.yaml").read_text().replace("mode: point", "mode: profile")
+rows = run(toro2)
+assert len(rows) == 100
+assert all(rho > 0 and p > 0 and math.isfinite(u + rho + p) for x, rho, u, p in rows)
+print("WENO-5: положительная плотность и давление в тесте Торо 2")
+
 for scheme in ("upwind", "lax_friedrichs", "lax_wendroff", "beam_warming",
                "tvd_minmod", "tvd_vanleer", "tvd_superbee", "tvd_mc"):
     config = linear.replace("tvd_minmod", scheme)
