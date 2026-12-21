@@ -1,6 +1,7 @@
 #pragma once
 
 #include "solvers/eulerian.hpp"
+#include "grid/grid_2d.hpp"
 
 class MacCormackSolver : public EulerianSolver {
 public:
@@ -11,7 +12,7 @@ protected:
     void update_grid(double dt) override;
 
 private:
-    void predictor(const Grid& old, double dt);
-    void corrector(const Grid& old, double dt);
+    void predictor(const Grid2D& old, double dt);
+    void corrector(const Grid2D& old, double dt);
     void apply_viscosity(const Grid& old);
 };
