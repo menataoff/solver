@@ -103,7 +103,7 @@ void MacCormackSolver2D::apply_boundary(const Grid2D& layer, Grid2D& result, dou
         result.node(i, j) = {rho, rho * velocity, 0, 0};
     };
 
-    // на стенке нормальный импульс равен нулю, производную берём внутрь области (23.19)
+    // на стенке нормальный импульс равен нулю, производную берём внутрь области
     for (std::size_t j = 0; j < top; ++j) {
         const double left = (4 * layer.node(1, j).momentum_x - layer.node(2, j).momentum_x) / (2 * grid.dx());
         const double end = (layer.node(right-2, j).momentum_x - 4 * layer.node(right-1, j).momentum_x) / (2 * grid.dx());
@@ -131,7 +131,8 @@ bool MacCormackSolver2D::is_steady(double dt) const {
             const auto state = to_isothermal(next.node(i, j), c);
             if (std::abs(state.velocity_x - old.velocity_x) >= limit ||
                 std::abs(state.velocity_y - old.velocity_y) >= limit) return false;
-        }
+        } //на самом деле не оч хорошо считает. Так может быть что в каком то узле
+        // скорость правда не меняется, но глобально меняется сильно. Потом переделать (например на л2-норму по всем узлам)
     }
     return true;
 }
