@@ -44,12 +44,17 @@ void DataManager::log(const std::string& message) {
 
 std::string DataManager::save_csv(const std::string& path, const std::vector<SolutionPoint>& data,
                                   bool overwrite) {
+    return save_csv(path, overwrite, [&](std::ostream& out) { write_csv(out, data); });
+}
+
+std::string DataManager::save_csv(const std::string& path, bool overwrite,
+                                  const std::function<void(std::ostream&)>& write) {
     fs::path file = output_path(path, overwrite);
     if (file.has_parent_path()) fs::create_directories(file.parent_path());
 
     std::ofstream out(file);
     if (!out) throw std::runtime_error("Не удалось открыть " + file.string());
-    write_csv(out, data);
+    write(out);
     out.close();
     if (!out) throw std::runtime_error("Не удалось записать " + file.string());
     return file.string();

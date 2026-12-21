@@ -2,6 +2,8 @@
 
 #include "config.hpp"
 
+#include <functional>
+#include <iosfwd>
 #include <vector>
 
 struct SolutionPoint {
@@ -19,4 +21,6 @@ public:
     void write_output(const OutputConfig& output, const std::vector<SolutionPoint>& data);
     std::string save_csv(const std::string& path, const std::vector<SolutionPoint>& data,
                          bool overwrite = false);
+    std::string save_csv(const std::string& path, bool overwrite,
+                         const std::function<void(std::ostream&)>& write);
 };

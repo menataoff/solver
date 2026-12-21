@@ -14,7 +14,8 @@ double square(double value) {
 } // namespace
 
 // CHECK: WENO5_WEIGHTS
-double weno5(const std::array<double, 5>& averages, CellFace face) {
+double weno5(const std::array<double, 5>& averages, CellFace face,
+             std::array<double, 3>* weights) {
     constexpr double epsilon = 1e-6;
     constexpr std::array<double, 3> left_weights{0.3, 0.6, 0.1};
     constexpr std::array<double, 3> right_weights{0.1, 0.6, 0.3};
@@ -41,6 +42,7 @@ double weno5(const std::array<double, 5>& averages, CellFace face) {
     double weighted_increment = 0.0;
     for (std::size_t stencil = 0; stencil < alpha.size(); ++stencil) {
         const double omega = alpha[stencil] / weight_sum;
+        if (weights) (*weights)[stencil] = omega;
         weighted_increment += omega * (stencil_face_value(averages, stencil, face) - center);
     }
     return center + weighted_increment;

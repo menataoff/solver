@@ -43,9 +43,11 @@ struct OutputConfig {
     double sample_x = 0;
     double sample_time;
     std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
+    std::string reconstruction_file;
 };
 
 enum class CrossEnergy { Internal, Total, Weighted };
+enum class ReconstructionVariables { Characteristic, Conservative };
 
 struct SolverConfig {
     std::string riemann_solver; // Локальная задача Римана
@@ -54,6 +56,7 @@ struct SolverConfig {
     double epsilon_pressure = 1e-6;
     //задание метода реконструкции
     std::string reconstruction = "minmod";
+    ReconstructionVariables reconstruction_variables = ReconstructionVariables::Characteristic;
     double speed = 0;
 
     CrossEnergy energy = CrossEnergy::Internal;

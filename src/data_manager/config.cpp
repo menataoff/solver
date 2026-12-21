@@ -39,6 +39,16 @@ SolverConfig read_method(const YAML::Node& method) {
     if (method["reconstruction"]) {
         config.reconstruction = method["reconstruction"].as<std::string>();
     }
+    if (method["reconstruction_variables"]) {
+        if (config.solver != "rk3")
+            throw std::runtime_error("method.reconstruction_variables доступен для rk3");
+        const auto variables = method["reconstruction_variables"].as<std::string>();
+        if (variables == "conservative") {
+            config.reconstruction_variables = ReconstructionVariables::Conservative;
+        } else if (variables != "characteristic") {
+            throw std::runtime_error("Для method.reconstruction_variables задайте characteristic или conservative");
+        }
+    }
     return config;
 }
 
@@ -117,6 +127,8 @@ OutputConfig read_output(const YAML::Node& output) {
     config.console_output = destination == "console";
     config.sample_time = output["sample_time"].as<double>();
     if (output["file"]) config.file = output["file"].as<std::string>();
+    if (output["reconstruction_file"])
+        config.reconstruction_file = output["reconstruction_file"].as<std::string>();
     if (output["overwrite"]) config.overwrite = output["overwrite"].as<bool>();
     if (output["mode"]) config.mode = output["mode"].as<std::string>();
     if (output["points"]) config.points = output["points"].as<std::size_t>();
@@ -173,6 +185,13 @@ void check_config(const Config& config) {
     }
     if ((scheme == "rk3") != use_rk3_reconstruction) {
         throw std::runtime_error("Для rk3 нужна реконструкция eno3 или weno5. Обе доступны только для rk3");
+    }
+    if (config.solver.reconstruction_variables == ReconstructionVariables::Conservative
+            && reconstruction != "eno3") {
+        throw std::runtime_error("Переменные conservative доступны для реконструкции eno3");
+    }
+    if (!output.reconstruction_file.empty() && scheme != "rk3") {
+        throw std::runtime_error("output.reconstruction_file доступен для rk3");
     }
     if (use_semenov && scheme != "kolgan" && scheme != "gkr") {
         throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");

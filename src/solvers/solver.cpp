@@ -90,6 +90,9 @@ void Solver::solve() {
             throw std::runtime_error("Схема вернула некорректный шаг времени");
         advance(std::min(allowed, end_time - time));
     }
+    if (!config.output.reconstruction_file.empty()) {
+        save_reconstruction(data_manager);
+    }
 }
 
 void Solver::advance(double dt) {
