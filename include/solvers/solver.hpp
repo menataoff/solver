@@ -16,6 +16,7 @@ protected:
     double current_time() const;
 
     Config config;
+    reconstruction::SemenovPasses semenov_passes;
 
 private:
     virtual void apply_boundary() = 0;

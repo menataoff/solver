@@ -59,11 +59,12 @@ void KolganSolver::compute_fluxes(double dt) {
     const bool use_simultaneous = reconstruction_method == "semenov_simultaneous";
     const bool use_semenov = use_sequential || use_simultaneous;
     const bool periodic = config.boundary.left.type == BoundaryType::Periodic;
+    const auto start = config.solver.semenov_start;
     std::vector<PrimitiveState> semenov_increments;
     if (use_sequential) {
-        semenov_increments = reconstruction::semenov_sequential_increments(centers, periodic);
+        semenov_increments = reconstruction::semenov_sequential_increments(centers, periodic, start, &semenov_passes);
     } else if (use_simultaneous) {
-        semenov_increments = reconstruction::semenov_simultaneous_increments(centers, periodic);
+        semenov_increments = reconstruction::semenov_simultaneous_increments(centers, periodic, start, &semenov_passes);
     }
 
     std::vector<CellFaceStates> edges;

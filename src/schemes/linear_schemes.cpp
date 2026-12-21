@@ -23,6 +23,10 @@ static double limiter(double r, const std::string& scheme) {
 }
 
 // Поток уже умножен на dt/dx. Шаблон ориентирован вдоль скорости, c >= 0.
+double linear_flux_with_slope(double up, double slope, double c) {
+    return c * (up + 0.5 * (1 - c) * slope);
+}
+
 double linear_flux(double far, double up, double down, double c, const std::string& scheme) {
     if (scheme == "upwind") return c * up;
     if (scheme == "lax_friedrichs") return 0.5 * (c * (up + down) - (down - up));
@@ -32,5 +36,5 @@ double linear_flux(double far, double up, double down, double c, const std::stri
     else if (scheme != "lax_wendroff" && slope != 0)
         slope *= limiter((up - far) / slope, scheme);
 
-    return c * (up + 0.5 * (1 - c) * slope);
+    return linear_flux_with_slope(up, slope, c);
 }

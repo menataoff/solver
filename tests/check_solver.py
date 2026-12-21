@@ -89,6 +89,23 @@ for scheme in ("upwind", "lax_friedrichs", "lax_wendroff", "beam_warming",
                     assert abs(q - expected) < 1e-10, (scheme, speed, x, q)
 print("Перенос: 8 схем, три скорости, два CFL")
 
+upwind = linear.replace("scheme: tvd_minmod", "scheme: upwind")
+first_order = run(upwind)
+for reconstruction, start in (
+    ("semenov_sequential", "zero"),
+    ("semenov_sequential", "minmod"),
+    ("semenov_sequential", "vanleer"),
+    ("semenov_simultaneous", "minmod"),
+):
+    config = upwind.replace("  speed:", f"  reconstruction: {reconstruction}\n  semenov_start: {start}\n  speed:")
+    rows = run(config)
+    values = [q for x, q in rows]
+    assert len(values) == 100 and math.isclose(sum(values), 50)
+    assert rows != first_order
+    variation = sum(abs(a - b) for a, b in zip(values, values[1:] + values[:1]))
+    assert variation <= 2.0 + 1e-10
+print("Перенос Семёнова: три начальных наклона и одновременный проход")
+
 for speed, pressure, flux, scheme in [(7, 1, "osher", "godunov"), (2, 0.4, "exact", "kolgan")]:
     config = gas.replace("solver: exact", "solver: " + flux).replace("scheme: godunov", "scheme: " + scheme)
     config = config.replace("rho: 1, u: 0, p: 1", f"rho: 1, u: -{speed}, p: {pressure}")

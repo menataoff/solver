@@ -49,6 +49,18 @@ SolverConfig read_method(const YAML::Node& method) {
             throw std::runtime_error("Для method.reconstruction_variables задайте characteristic или conservative");
         }
     }
+    if (method["semenov_start"]) {
+        if (!config.semenov())
+            throw std::runtime_error("method.semenov_start доступен для реконструкции Семёнова");
+        const auto start = method["semenov_start"].as<std::string>();
+        if (start == "zero") {
+            config.semenov_start = reconstruction::SemenovStart::Zero;
+        } else if (start == "vanleer") {
+            config.semenov_start = reconstruction::SemenovStart::VanLeer;
+        } else if (start != "minmod") {
+            throw std::runtime_error("Для method.semenov_start задайте zero, minmod или vanleer");
+        }
+    }
     return config;
 }
 
@@ -176,8 +188,7 @@ void check_config(const Config& config) {
     }
 
     const auto& reconstruction = config.solver.reconstruction;
-    const bool use_semenov = reconstruction == "semenov_sequential"
-        || reconstruction == "semenov_simultaneous";
+    const bool use_semenov = config.solver.semenov();
     const bool use_rk3_reconstruction = reconstruction == "eno3" || reconstruction == "weno5";
     if (reconstruction != "minmod" && !use_semenov && !use_rk3_reconstruction) {
         throw std::runtime_error(
@@ -193,8 +204,9 @@ void check_config(const Config& config) {
     if (!output.reconstruction_file.empty() && scheme != "rk3") {
         throw std::runtime_error("output.reconstruction_file доступен для rk3");
     }
-    if (use_semenov && scheme != "kolgan" && scheme != "gkr") {
-        throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");
+    const bool semenov_transport = config.solver.linear() && scheme == "upwind";
+    if (use_semenov && scheme != "kolgan" && scheme != "gkr" && !semenov_transport) {
+        throw std::runtime_error("Для реконструкции Семёнова выберите kolgan, gkr или upwind для переноса");
     }
 
     if (scheme != "none" && (config.grid.cells == 0 || config.grid.cfl > 1))

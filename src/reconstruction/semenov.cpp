@@ -8,7 +8,13 @@
 
 namespace reconstruction {
 
-static std::vector<double> minmod_increments(const std::vector<double>& averages) {
+void SemenovPasses::record(std::size_t passes) {
+    total += passes;
+    maximum = std::max(maximum, passes);
+}
+
+static std::vector<double> initial_increments(const std::vector<double>& averages,
+                                              SemenovStart start) {
     if (averages.size() < 3) {
         throw std::invalid_argument("Только фиктивные ячейки");
     }
@@ -16,14 +22,42 @@ static std::vector<double> minmod_increments(const std::vector<double>& averages
     const std::size_t n = averages.size() - 2;
     std::vector<double> increments(n);
 
-    // Стартовое приближение minmod для всех ячеек.
+    if (start == SemenovStart::Zero) {
+        return increments;
+    }
+
     for (std::size_t i = 0; i < n; ++i) {
         const double left_difference = averages[i + 1] - averages[i];
         const double right_difference = averages[i + 2] - averages[i + 1];
-        increments[i] = minmod(left_difference, right_difference);
+        const double minmod_slope = minmod(left_difference, right_difference);
+        increments[i] = minmod_slope;
+        if (start == SemenovStart::VanLeer && minmod_slope != 0.0) {
+            const double larger = std::max(std::abs(left_difference), std::abs(right_difference));
+            const double ratio = std::abs(minmod_slope) / larger;
+            increments[i] = minmod_slope * (2.0 / (1.0 + ratio));
+        }
     }
 
     return increments;
+}
+
+static std::vector<double> admissible_scales(const std::vector<double>& averages,
+                                            const std::vector<double>& increments,
+                                            bool periodic) {
+    const std::size_t n = increments.size();
+    std::vector<double> scales(n, 1.0);
+    for (std::size_t face = periodic ? 0 : 1; face < n; ++face) {
+        const std::size_t left = face == 0 ? n - 1 : face - 1;
+        const std::size_t right = face;
+        const double budget = 2.0 * std::abs(averages[face + 1] - averages[face]);
+        const double used = std::abs(increments[left]) + std::abs(increments[right]);
+        if (used > budget) {
+            const double scale = budget / used;
+            scales[left] = std::min(scales[left], scale);
+            scales[right] = std::min(scales[right], scale);
+        }
+    }
+    return scales;
 }
 
 static double increment_limit(
@@ -31,7 +65,9 @@ static double increment_limit(
     const std::vector<double>& increments,
     std::size_t i,
     bool periodic) {
-    if (increments[i] == 0.0) {
+    const double left_difference = averages[i + 1] - averages[i];
+    const double right_difference = averages[i + 2] - averages[i + 1];
+    if (minmod(left_difference, right_difference) == 0.0) {
         return 0.0;
     }
 
@@ -51,37 +87,60 @@ static double increment_limit(
         right_increment = increments.front();
     }
 
-    const double left_budget =
-        2.0 * std::abs(averages[i + 1] - averages[i]) - std::abs(left_increment);
-    const double right_budget =
-        2.0 * std::abs(averages[i + 2] - averages[i + 1]) - std::abs(right_increment);
-    const double magnitude = std::min(left_budget, right_budget);
-    return std::copysign(magnitude, increments[i]);
+    const double left_budget = 2.0 * std::abs(left_difference) - std::abs(left_increment);
+    const double right_budget = 2.0 * std::abs(right_difference) - std::abs(right_increment);
+    const double magnitude = std::max(0.0, std::min(left_budget, right_budget));
+    return std::copysign(magnitude, right_difference);
 }
 
+// CHECK: SEMENOV_LIMIT
 std::vector<double> semenov_sequential_increments(
     const std::vector<double>& averages,
-    bool periodic) {
-    auto increments = minmod_increments(averages);
-
-    // Последовательный проход слева направо с обновлением на месте.
-    for (std::size_t i = 0; i < increments.size(); ++i) {
-        increments[i] = increment_limit(averages, increments, i, periodic);
+    bool periodic,
+    SemenovStart start,
+    SemenovPasses* statistics) {
+    auto increments = initial_increments(averages, start);
+    std::size_t passes = 1;
+    if (start == SemenovStart::VanLeer) {
+        const auto scales = admissible_scales(averages, increments, periodic);
+        // По §15б.7 первый проход исправляет недопустимый старт, второй даёт предел.
+        if (std::any_of(scales.begin(), scales.end(), [](double scale) { return scale < 1.0; })) {
+            passes = 2;
+        }
     }
 
+    for (std::size_t pass = 0; pass < passes; ++pass) {
+        for (std::size_t i = 0; i < increments.size(); ++i) {
+            increments[i] = increment_limit(averages, increments, i, periodic);
+        }
+    }
+
+    if (statistics) statistics->record(passes);
     return increments;
 }
 
 std::vector<double> semenov_simultaneous_increments(
     const std::vector<double>& averages,
-    bool periodic) {
-    auto increments = minmod_increments(averages);
+    bool periodic,
+    SemenovStart start,
+    SemenovPasses* statistics) {
+    auto increments = initial_increments(averages, start);
+    if (start == SemenovStart::VanLeer) {
+        // Сначала ограничиваем недопустимые наклоны ван Лира одновременно.
+        const auto scales = admissible_scales(averages, increments, periodic);
+        for (std::size_t i = 0; i < increments.size(); ++i) {
+            increments[i] *= scales[i];
+        }
+    }
+
     std::vector<double> next(increments.size());
 
-    constexpr int max_iterations = 64;
+    constexpr std::size_t max_iterations = 64;
     constexpr double relative_tolerance = 1e-12;
 
-    for (int iteration = 0; iteration < max_iterations; ++iteration) {
+    std::size_t passes = 0;
+    while (passes < max_iterations) {
+        ++passes;
         bool converged = true;
 
         for (std::size_t i = 0; i < increments.size(); ++i) {
@@ -100,14 +159,18 @@ std::vector<double> semenov_simultaneous_increments(
         }
     }
 
+    if (statistics) statistics->record(passes);
     return increments;
 }
 
-using ScalarReconstruction = std::vector<double> (*)(const std::vector<double>&, bool);
+using ScalarReconstruction = std::vector<double> (*)(const std::vector<double>&, bool,
+                                                       SemenovStart, SemenovPasses*);
 
 static std::vector<PrimitiveState> reconstruct_components(
     const std::vector<PrimitiveState>& centers,
     bool periodic,
+    SemenovStart start,
+    SemenovPasses* statistics,
     ScalarReconstruction reconstruct_scalar) {
     std::vector<double> density(centers.size());
     std::vector<double> velocity(centers.size());
@@ -119,9 +182,9 @@ static std::vector<PrimitiveState> reconstruct_components(
         pressure[i] = centers[i].pressure;
     }
 
-    const auto density_increments = reconstruct_scalar(density, periodic);
-    const auto velocity_increments = reconstruct_scalar(velocity, periodic);
-    const auto pressure_increments = reconstruct_scalar(pressure, periodic);
+    const auto density_increments = reconstruct_scalar(density, periodic, start, statistics);
+    const auto velocity_increments = reconstruct_scalar(velocity, periodic, start, statistics);
+    const auto pressure_increments = reconstruct_scalar(pressure, periodic, start, statistics);
 
     std::vector<PrimitiveState> increments(density_increments.size());
     for (std::size_t i = 0; i < increments.size(); ++i) {
@@ -135,14 +198,18 @@ static std::vector<PrimitiveState> reconstruct_components(
 
 std::vector<PrimitiveState> semenov_sequential_increments(
     const std::vector<PrimitiveState>& centers,
-    bool periodic) {
-    return reconstruct_components(centers, periodic, semenov_sequential_increments);
+    bool periodic,
+    SemenovStart start,
+    SemenovPasses* statistics) {
+    return reconstruct_components(centers, periodic, start, statistics, semenov_sequential_increments);
 }
 
 std::vector<PrimitiveState> semenov_simultaneous_increments(
     const std::vector<PrimitiveState>& centers,
-    bool periodic) {
-    return reconstruct_components(centers, periodic, semenov_simultaneous_increments);
+    bool periodic,
+    SemenovStart start,
+    SemenovPasses* statistics) {
+    return reconstruct_components(centers, periodic, start, statistics, semenov_simultaneous_increments);
 }
 
 } // namespace reconstruction
