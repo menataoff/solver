@@ -72,13 +72,26 @@ assert math.isclose(run(fixed)[-1][1], -1)
 print("Фиксированная правая граница при отрицательной скорости")
 
 cross = Path("examples/cross.yaml").read_text()
-for scheme in ("cross_q0", "cross_q1", "cross_q2", "cross_q12"):
+
+
+def viscosity(case, nu1, nu2):
+    return case.replace("nu1: 0.2", f"nu1: {nu1}").replace("nu2: 1.5", f"nu2: {nu2}")
+
+
+# на первом шаге ускоряется только узел между ячейками с разным давлением
+step = cross.replace("cells: 200", "cells: 4").replace("rho: 0.125", "rho: 1")
+rows = run(step.replace("sample_time: 0.2", "sample_time: 0.01"))
+velocity = 0.01 * (1 - 0.1) / 0.25
+assert math.isclose(rows[1][2], velocity / 2)
+assert math.isclose(rows[1][0], 0.375 + 0.01 * velocity / 2)
+
+for nu1, nu2 in ((0, 0), (0.2, 0), (0, 1.5), (0.2, 1.5)):
     for energy in ("internal", "total", "weighted"):
-        rows = run(cross.replace("cross_q12", scheme).replace("internal", energy))
+        rows = run(viscosity(cross, nu1, nu2).replace("internal", energy))
         assert len(rows) == 200 and all(r > 0 and p > 0 and math.isfinite(x+r+u+p)
                                         for x, r, u, p in rows)
         assert all(a[0] < b[0] for a, b in zip(rows, rows[1:]))
-        if scheme == "cross_q12":
+        if nu1 and nu2:
             x, rho, u, p = min(rows, key=lambda row: abs(row[0] - 0.5))
             assert abs(p - 0.30313) < 0.025 and abs(u - 0.92745) < 0.05
 
@@ -100,7 +113,7 @@ for energy in ("total", "weighted"):
 
 toro3 = cross.replace("p: 1}", "p: 1000}").replace("rho: 0.125, u: 0, p: 0.1", "rho: 1, u: 0, p: 0.01")
 toro3 = toro3.replace("sample_time: 0.2", "sample_time: 0.012").replace("mode: profile", "mode: point\n  sample_x: 0.5")
-for scheme in ("cross_q2", "cross_q12"):
-    x, rho, u, p = run(toro3.replace("cross_q12", scheme))[0]
+for nu1 in (0, 0.2):
+    x, rho, u, p = run(viscosity(toro3, nu1, 1.5))[0]
     assert 0.5 < rho < 0.65 and 18 < u < 21 and 420 < p < 510
 print("Крест: Сод, баланс полной энергии на стенках, Торо 3")

@@ -11,9 +11,6 @@ protected:
     void update_grid(double dt) override;
 
 private:
-    double nu1;
-    double nu2;
-
     void compute_viscosity(LagrangeGrid& layer) const;
     void update_velocity(LagrangeGrid& next, const std::vector<double>& pressure, double dt) const;
     void move_nodes(LagrangeGrid& next, double dt) const;

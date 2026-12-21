@@ -1,7 +1,7 @@
 gas: {gamma: 1.4}
 method:
   solver: none
-  scheme: cross_q12
+  scheme: cross
   energy: internal
   nu1: 0.2
   nu2: 1.5

@@ -43,7 +43,7 @@ LagrangeSolver::LagrangeSolver(Config input)
         grid.cell(i) = {p * grid.specific_volume(i) / (env.gamma - 1), p, 0.0};
     }
 
-    // Начальные скорости при t = 0 усредняем по массе, относящейся к узлу.
+    // Начальные скорости при t = 0 усредняем по массе, относящейся к узлу
     const double m_left = left.density * (x0 - config.domain.x_min);
     const double h = grid.cell_mass();
     for (std::size_t i = 0; i <= grid.size(); ++i) {
@@ -68,12 +68,10 @@ void LagrangeSolver::apply_boundary() {
         if (boundary.type == BoundaryType::Wall) node.velocity = 0;
         if (boundary.type == BoundaryType::Fixed) {
             if (!std::isfinite(boundary.state.velocity))
-                throw std::invalid_argument("Некорректная скорость поршня");
+                throw std::invalid_argument("Некорректная скорость");
             node.velocity = boundary.state.velocity;
         }
-        if (boundary.type == BoundaryType::Mixed)
-            throw std::invalid_argument("Для mixed не задано условие на подвижном узле");
-        // На открытой границе скорость определяет схема из баланса давлений.
+        // if (boundary.type == BoundaryType::Mixed) - потом
     };
     apply(left, config.boundary.left);
     apply(right, config.boundary.right);

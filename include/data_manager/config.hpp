@@ -61,9 +61,8 @@ struct SolverConfig {
     double nu2 = 1.5;
 
     bool cross() const {
-        return solver == "cross" || solver == "cross_q0" || solver == "cross_q1"
-            || solver == "cross_q2" || solver == "cross_q12";
-    }
+        return solver == "cross";
+    } //убрать это задаем вязкость просто двумя числами это вполне однозначно
     bool linear() const { return riemann_solver == "linear"; }
 };
 

@@ -10,7 +10,7 @@ public:
 
 protected:
     // Схема отклоняет пробный шаг, сохраняя исходную сетку.
-    struct RetryStep {};
+    struct RetryStep {}; //по сути заглушка и применяется везде, где ошибка. потом надо доделать
     virtual double stable_dt() const = 0;
     virtual void update_grid(double dt) = 0;
     double current_time() const;

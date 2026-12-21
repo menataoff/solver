@@ -16,7 +16,7 @@ struct LagrangeCell {
 
 class LagrangeGrid {
 public:
-    // Координаты N + 1 узлов и одинаковая масса h каждой из N ячеек.
+    // оординаты N + 1 узлов и одинаковая масса h каждой из N ячеек
     LagrangeGrid(std::vector<double> positions, double cell_mass);
 
     std::size_t size() const; // число ячеек
@@ -31,9 +31,9 @@ public:
     // Ячейка i лежит между узлами i и i + 1.
     double center(std::size_t index) const;
     double width(std::size_t index) const;           // x[i + 1] - x[i]
-    double specific_volume(std::size_t index) const; // V = Δx / h
-    double density(std::size_t index) const;         // ρ = h / Δx
-    bool has_inverted_cells() const;                  // хотя бы одна Δx <= 0
+    double specific_volume(std::size_t index) const; // V = dx / h
+    double density(std::size_t index) const;         // ρ = h / dx
+    bool has_inverted_cells() const;                  // хотя бы одна dx <= 0
 
 private:
     std::vector<LagrangeNode> nodes;
