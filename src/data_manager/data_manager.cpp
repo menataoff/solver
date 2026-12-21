@@ -36,14 +36,17 @@ void write_csv(std::ostream& out, const std::vector<SolutionPoint>& data) {
     }
 }
 
-} // namespace
-
-void DataManager::log(const std::string& message) {
-    std::clog << message << '\n';
+void write_csv(std::ostream& out, const std::vector<SolutionPoint2D>& data) {
+    out << std::setprecision(16) << "x,y,rho,u,v,p\n";
+    for (const auto& point : data) {
+        const auto& state = point.state;
+        out << point.x << ',' << point.y << ',' << state.density << ','
+            << state.velocity_x << ',' << state.velocity_y << ',' << state.pressure << '\n';
+    }
 }
 
-std::string DataManager::save_csv(const std::string& path, const std::vector<SolutionPoint>& data,
-                                  bool overwrite) {
+template<typename Point>
+std::string save_file(const std::string& path, const std::vector<Point>& data, bool overwrite) {
     fs::path file = output_path(path, overwrite);
     if (file.has_parent_path()) fs::create_directories(file.parent_path());
 
@@ -55,6 +58,17 @@ std::string DataManager::save_csv(const std::string& path, const std::vector<Sol
     return file.string();
 }
 
+} // namespace
+
+void DataManager::log(const std::string& message) {
+    std::clog << message << '\n';
+}
+
+std::string DataManager::save_csv(const std::string& path, const std::vector<SolutionPoint>& data,
+                                  bool overwrite) {
+    return save_file(path, data, overwrite);
+}
+
 void DataManager::write_output(const OutputConfig& output, const std::vector<SolutionPoint>& data) {
     if (output.console_output) {
         write_csv(std::cout, data);
@@ -63,4 +77,9 @@ void DataManager::write_output(const OutputConfig& output, const std::vector<Sol
 
     std::string path = save_csv(output.file, data, output.overwrite);
     log("Результат сохранён в " + path);
+}
+
+void DataManager::write_output(const OutputConfig& output, const std::vector<SolutionPoint2D>& data) {
+    if (output.console_output) write_csv(std::cout, data);
+    else log("Результат сохранён в " + save_file(output.file, data, output.overwrite));
 }

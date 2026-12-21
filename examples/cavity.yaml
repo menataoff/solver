@@ -1,0 +1,17 @@
+method: {solver: none, scheme: maccormack_2d}
+domain: {length_x: 1, length_y: 1}
+grid: {nx: 129, ny: 129, cfl: 0.4}
+
+cavity:
+  rho: 1
+  lid_velocity: 1
+  reynolds: 400
+  mach: 0.05
+  tolerance: 1.0e-5
+
+output:
+  destination: file
+  file: output/cavity.csv
+  mode: profile
+  sample_time: 1.0
+  save_every: 1000

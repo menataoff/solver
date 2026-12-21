@@ -125,6 +125,53 @@ OutputConfig read_output(const YAML::Node& output) {
     return config;
 }
 
+void read_cavity(const YAML::Node& root, Config& config) {
+    if (config.solver.riemann_solver != "none")
+        throw std::runtime_error("Для maccormack_2d задайте method.solver: none");
+
+    const auto domain = root["domain"];
+    config.domain.length_x = domain["length_x"].as<double>();
+    config.domain.length_y = domain["length_y"].as<double>();
+    const auto grid = root["grid"];
+    config.grid.nx = grid["nx"].as<std::size_t>();
+    config.grid.ny = grid["ny"].as<std::size_t>();
+    config.grid.cfl = grid["cfl"].as<double>();
+
+    const auto cavity = root["cavity"];
+    auto& flow = config.cavity;
+    flow.density = cavity["rho"].as<double>();
+    flow.lid_velocity = cavity["lid_velocity"].as<double>();
+    flow.reynolds = cavity["reynolds"].as<double>();
+    if (!std::isfinite(flow.reynolds) || flow.reynolds <= 0)
+        throw std::runtime_error("cavity.reynolds должен быть положительным");
+    flow.mach = cavity["mach"].as<double>();
+    if (cavity["tolerance"]) flow.tolerance = cavity["tolerance"].as<double>();
+
+    const auto gas = root["gas"];
+    if (gas && gas["g_x"]) config.gas.g_x = gas["g_x"].as<double>();
+    if (gas && gas["g_y"]) config.gas.g_y = gas["g_y"].as<double>();
+    // число Рейнольдса задаёт вязкость по скорости крышки и ширине каверны
+    config.gas.mu = flow.density * std::abs(flow.lid_velocity) * config.domain.length_x / flow.reynolds;
+}
+
+void check_cavity(const Config& config) {
+    const auto& flow = config.cavity;
+    auto positive = [](double x) { return std::isfinite(x) && x > 0; };
+    if (!positive(config.domain.length_x) || !positive(config.domain.length_y))
+        throw std::runtime_error("Проверь размеры каверны");
+    if (config.grid.nx < 3 || config.grid.ny < 3 || !positive(config.grid.cfl) || config.grid.cfl > 1)
+        throw std::runtime_error("Для каверны нужны минимум три узла по каждой оси и CFL в (0, 1]");
+    if (!positive(flow.density) || !positive(std::abs(flow.lid_velocity)) || !positive(flow.mach)
+            || !positive(flow.tolerance) || !positive(config.gas.mu))
+        throw std::runtime_error("Проверь параметры течения в cavity");
+    if (!std::isfinite(config.gas.g_x) || !std::isfinite(config.gas.g_y))
+        throw std::runtime_error("Проверь gas.g_x и gas.g_y");
+    if (config.output.mode != "profile" || !positive(config.output.sample_time))
+        throw std::runtime_error("Для каверны нужны output.mode: profile и положительное sample_time");
+    if (!config.output.console_output && config.output.file.empty())
+        throw std::runtime_error("Не задан output.file");
+}
+
 void check_config(const Config& config) {
     const auto& domain = config.domain;
     const auto& output = config.output;
@@ -188,6 +235,15 @@ Config DataManager::read_config(const std::string& config_path) {
     const YAML::Node root = YAML::LoadFile(config_path);
     Config config;
     config.solver = read_method(root["method"]);
+    if (config.solver.solver == "maccormack_2d") {
+        read_cavity(root, config);
+        config.output = read_output(root["output"]);
+        if (root["output"]["save_every"])
+            config.output.save_every = root["output"]["save_every"].as<std::size_t>();
+        if (config.output.save_every == 0) throw std::runtime_error("output.save_every должен быть положительным");
+        check_cavity(config);
+        return config;
+    }
     if (!config.solver.linear()) config.gas = read_gas(root["gas"]);
     config.domain = read_domain(root["domain"]);
     config.initial = read_initial(root["initial"], config.solver.linear());

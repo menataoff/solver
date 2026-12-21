@@ -1,3 +1,4 @@
+#include "solvers/maccormack_2d.hpp"
 #include "solvers/linear.hpp"
 #include "solvers/cross.hpp"
 #include "data_manager/data_manager.hpp"
@@ -58,6 +59,8 @@ int main(int argc, char* argv[]) {
                 ? reconstruction::weno5
                 : reconstruction::eno3;
             Rk3Solver(std::move(config), reconstruct).solve();
+        } else if (scheme == "maccormack_2d") {
+            MacCormackSolver2D(std::move(config)).solve();
         } else run_exact(manager, config);
     } catch (const std::exception& error) {
         manager.log(error.what());

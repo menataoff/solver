@@ -10,6 +10,8 @@ struct DomainConfig {
     double x_min;
     double x_max;
     double discontinuity;
+    double length_x = 0;
+    double length_y = 0;
 };
 
 struct InitialConfig {
@@ -33,6 +35,8 @@ struct GridConfig {
     std::size_t cells = 0;
     std::size_t ghost_layers = 2;
     double cfl = 0.9;
+    std::size_t nx = 0;
+    std::size_t ny = 0;
 };
 
 struct OutputConfig {
@@ -43,6 +47,7 @@ struct OutputConfig {
     double sample_x = 0;
     double sample_time;
     std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
+    std::size_t save_every = 1;
 };
 
 enum class CrossEnergy { Internal, Total, Weighted };
@@ -66,12 +71,21 @@ struct SolverConfig {
     bool linear() const { return riemann_solver == "linear"; }
 };
 
+struct CavityConfig {
+    double density;
+    double lid_velocity;
+    double reynolds;
+    double mach;
+    double tolerance = 1e-5;
+};
+
 struct Config {
     EnvironmentProperties gas;
-    DomainConfig domain;
-    InitialConfig initial;
+    DomainConfig domain{};
+    InitialConfig initial{};
     GridConfig grid;
     BoundaryConfig boundary;
     OutputConfig output;
     SolverConfig solver;
+    CavityConfig cavity{};
 };

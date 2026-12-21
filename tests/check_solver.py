@@ -123,3 +123,16 @@ for nu1 in (0, 0.2):
     x, rho, u, p = run(viscosity(toro3, nu1, 1.5))[0]
     assert 0.5 < rho < 0.65 and 18 < u < 21 and 420 < p < 510
 print("Крест: Сод, баланс полной энергии на стенках, Торо 3")
+
+cavity = Path("examples/cavity.yaml").read_text().replace("destination: file", "destination: console")
+cavity = cavity.replace("nx: 129, ny: 129", "nx: 17, ny: 13").replace("sample_time: 1.0", "sample_time: 0.1")
+rows = run(cavity)
+assert len(rows) == 17 * 13
+for x, y, rho, u, v, p in rows:
+    assert rho > 0 and math.isfinite(rho + u + v + p) and math.isclose(p, 400 * rho)
+    if x in (0, 1) or y == 0:
+        assert u == v == 0
+    elif y == 1:
+        assert u == 1 and v == 0
+assert rows[11 * 17 + 8][3] > 0
+print("Каверна: прилипание, изотерма и перенос импульса от крышки")
