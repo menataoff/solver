@@ -14,7 +14,7 @@ Grid::Grid(std::vector<double> faces, std::size_t ghost_count)
     }
     cell_count = this->faces.size() - 1;
     if (cell_count > cells.max_size() || ghost_count > (cells.max_size() - cell_count) / 2)
-        throw std::length_error("Слишком много призрачных ячеек");
+        throw std::length_error("Слишком много фиктивных ячеек");
     cells.resize(cell_count + 2 * ghost_count);
     fluxes.resize(cell_count + 1);
 }
@@ -33,22 +33,22 @@ const Cell& Grid::cell(std::size_t index) const {
 }
 
 Cell& Grid::left_ghost(std::size_t layer) {
-    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    if (layer >= ghost_count) throw std::out_of_range("Номер слоя фиктивных ячеек вне сетки");
     return cells[ghost_count - 1 - layer];
 }
 
 const Cell& Grid::left_ghost(std::size_t layer) const {
-    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    if (layer >= ghost_count) throw std::out_of_range("Номер слоя фиктивных ячеек вне сетки");
     return cells[ghost_count - 1 - layer];
 }
 
 Cell& Grid::right_ghost(std::size_t layer) {
-    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    if (layer >= ghost_count) throw std::out_of_range("Номер слоя фиктивных ячеек вне сетки");
     return cells[ghost_count + cell_count + layer];
 }
 
 const Cell& Grid::right_ghost(std::size_t layer) const {
-    if (layer >= ghost_count) throw std::out_of_range("Номер призрачного слоя вне сетки");
+    if (layer >= ghost_count) throw std::out_of_range("Номер слоя фиктивных ячеек вне сетки");
     return cells[ghost_count + cell_count + layer];
 }
 

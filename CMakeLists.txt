@@ -25,8 +25,11 @@ add_executable(solver
     src/solvers/cross.cpp
     src/viscosity/viscosity.cpp
     src/solvers/godunov.cpp
+    src/solvers/rk3.cpp
     src/state/state.cpp
     src/reconstruction/semenov.cpp
+    src/reconstruction/eno.cpp
+    src/reconstruction/weno.cpp
     src/solvers/kolgan.cpp
     src/solvers/gkr.cpp
     src/solvers/linear.cpp

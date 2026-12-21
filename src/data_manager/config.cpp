@@ -149,14 +149,15 @@ void check_config(const Config& config) {
         if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))
             throw std::runtime_error("Проверь схему переноса и method.speed");
         if (needs_second_layer(scheme) && config.grid.ghost_layers < 2)
-            throw std::runtime_error("Схеме переноса нужны два призрачных слоя");
+            throw std::runtime_error("Схеме переноса нужны два слоя фиктивных ячеек");
     } else if (config.solver.cross()) {
         if (config.boundary.left.type == BoundaryType::Mixed || config.boundary.right.type == BoundaryType::Mixed)
             throw std::runtime_error("Для схемы крест не поддерживается mixed");
     } else {
         if (solver != "exact" && solver != "hll" && solver != "hllc" && solver != "roe" && solver != "osher")
             throw std::runtime_error("Неизвестный решатель Римана");
-        if (scheme != "none" && scheme != "godunov" && scheme != "kolgan" && scheme != "gkr")
+        if (scheme != "none" && scheme != "godunov" && scheme != "kolgan" && scheme != "gkr"
+                && scheme != "rk3")
             throw std::runtime_error("Неизвестная сеточная схема");
         if (scheme == "none" && solver != "exact")
             throw std::runtime_error("Для none доступен только exact");
@@ -165,9 +166,13 @@ void check_config(const Config& config) {
     const auto& reconstruction = config.solver.reconstruction;
     const bool use_semenov = reconstruction == "semenov_sequential"
         || reconstruction == "semenov_simultaneous";
-    if (reconstruction != "minmod" && !use_semenov) {
+    const bool use_rk3_reconstruction = reconstruction == "eno3" || reconstruction == "weno5";
+    if (reconstruction != "minmod" && !use_semenov && !use_rk3_reconstruction) {
         throw std::runtime_error(
-            "Для method.reconstruction доступны minmod, semenov_sequential и semenov_simultaneous");
+            "Для method.reconstruction доступны minmod, semenov_sequential, semenov_simultaneous, eno3 и weno5");
+    }
+    if ((scheme == "rk3") != use_rk3_reconstruction) {
+        throw std::runtime_error("Для rk3 нужна реконструкция eno3 или weno5. Обе доступны только для rk3");
     }
     if (use_semenov && scheme != "kolgan" && scheme != "gkr") {
         throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");

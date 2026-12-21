@@ -1,10 +1,13 @@
 #include "solvers/linear.hpp"
 #include "solvers/cross.hpp"
 #include "data_manager/data_manager.hpp"
+#include "reconstruction/eno.hpp"
+#include "reconstruction/weno.hpp"
 #include "riemann_solver/riemann_solver.hpp"
 #include "solvers/godunov.hpp"
 #include "solvers/kolgan.hpp"
 #include "solvers/gkr.hpp"
+#include "solvers/rk3.hpp"
 
 #include <exception>
 #include <utility>
@@ -50,7 +53,12 @@ int main(int argc, char* argv[]) {
         else if (scheme == "godunov") GodunovSolver(std::move(config)).solve();
         else if (scheme == "kolgan") KolganSolver(std::move(config)).solve();
         else if (scheme == "gkr") GkrSolver(std::move(config)).solve();
-        else run_exact(manager, config);
+        else if (scheme == "rk3") {
+            const auto reconstruct = config.solver.reconstruction == "weno5"
+                ? reconstruction::weno5
+                : reconstruction::eno3;
+            Rk3Solver(std::move(config), reconstruct).solve();
+        } else run_exact(manager, config);
     } catch (const std::exception& error) {
         manager.log(error.what());
         return 1;
