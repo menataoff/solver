@@ -1,5 +1,6 @@
 #include "solvers/rk3.hpp"
 
+#include "physics/physics.hpp"
 #include "state/state.hpp"
 
 #include <array>
@@ -18,6 +19,7 @@ Rk3Solver::Rk3Solver(Config input, FaceReconstruction reconstruct)
     }
 }
 
+// CHECK: CHAR_VARS
 void Rk3Solver::compute_fluxes(double /*dt*/) {
     const std::size_t cell_count = grid.size();
     std::vector<ConservativeState> averages;
@@ -31,8 +33,32 @@ void Rk3Solver::compute_fluxes(double /*dt*/) {
     averages.push_back(grid.right_ghost(0).c_state);
     averages.push_back(grid.right_ghost(1).c_state);
 
-    grid.flux(0) = riemann.compute_flux(to_primitive(averages[1]),
-                                       to_primitive(averages[2]));
+    const auto reconstruct_state = [this](const std::array<ConservativeState, 5>& window,
+                                          const RoeBasis& basis,
+                                          reconstruction::CellFace side) {
+        std::array<std::array<double, 5>, 3> characteristic_averages{};
+        for (std::size_t offset = 0; offset < window.size(); ++offset) {
+            const auto waves = basis.to_characteristic(window[offset]);
+            for (std::size_t component = 0; component < waves.size(); ++component) {
+                characteristic_averages[component][offset] = waves[component];
+            }
+        }
+
+        std::array<double, 3> face_waves{};
+        for (std::size_t component = 0; component < face_waves.size(); ++component) {
+            face_waves[component] = reconstruct_face(characteristic_averages[component], side);
+        }
+
+        const auto conservative = basis.from_characteristic(face_waves);
+        if (conservative.density > 0.0) {
+            const auto state = to_primitive(conservative);
+            if (is_valid_state(state)) {
+                return state;
+            }
+        }
+
+        return to_primitive(window[2]);
+    };
 
     // Физическая ячейка i находится в averages[i + 2].
     for (std::size_t face = 1; face < cell_count; ++face) {
@@ -43,13 +69,49 @@ void Rk3Solver::compute_fluxes(double /*dt*/) {
             right_window[offset] = averages[face + offset];
         }
 
-        const auto left = to_primitive(left_window[2]);
-        const auto right = to_primitive(right_window[2]);
+        const auto basis = make_roe_basis(to_primitive(left_window[2]), to_primitive(right_window[2]));
+        const auto left = reconstruct_state(left_window, basis, reconstruction::CellFace::Right);
+        const auto right = reconstruct_state(right_window, basis, reconstruction::CellFace::Left);
         grid.flux(face) = riemann.compute_flux(left, right);
     }
 
-    grid.flux(cell_count) = riemann.compute_flux(to_primitive(averages[cell_count + 1]),
-                                                to_primitive(averages[cell_count + 2]));
+    std::array<ConservativeState, 5> first_window{};
+    std::array<ConservativeState, 5> last_window{};
+    for (std::size_t offset = 0; offset < first_window.size(); ++offset) {
+        first_window[offset] = averages[offset];
+        last_window[offset] = averages[cell_count - 1 + offset];
+    }
+
+    const auto first_center = to_primitive(first_window[2]);
+    const auto last_center = to_primitive(last_window[2]);
+    if (config.boundary.left.type == BoundaryType::Periodic) {
+        // Грани 0 и cell_count представляют один периодический стык.
+        const auto basis = make_roe_basis(last_center, first_center);
+        const auto left = reconstruct_state(last_window, basis, reconstruction::CellFace::Right);
+        const auto right = reconstruct_state(first_window, basis, reconstruction::CellFace::Left);
+        const auto periodic_flux = riemann.compute_flux(left, right);
+        grid.flux(0) = periodic_flux;
+        grid.flux(cell_count) = periodic_flux;
+        return;
+    }
+
+    auto left_exterior = to_primitive(averages[1]);
+    const auto left_basis = make_roe_basis(left_exterior, first_center);
+    const auto left_interior = reconstruct_state(first_window, left_basis, reconstruction::CellFace::Left);
+    if (config.boundary.left.type == BoundaryType::Wall) {
+        left_exterior = left_interior;
+        left_exterior.velocity = -left_exterior.velocity;
+    }
+    grid.flux(0) = riemann.compute_flux(left_exterior, left_interior);
+
+    auto right_exterior = to_primitive(averages[cell_count + 2]);
+    const auto right_basis = make_roe_basis(last_center, right_exterior);
+    const auto right_interior = reconstruct_state(last_window, right_basis, reconstruction::CellFace::Right);
+    if (config.boundary.right.type == BoundaryType::Wall) {
+        right_exterior = right_interior;
+        right_exterior.velocity = -right_exterior.velocity;
+    }
+    grid.flux(cell_count) = riemann.compute_flux(right_interior, right_exterior);
 }
 
 // CHECK: RK3_SSP
