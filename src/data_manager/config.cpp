@@ -156,7 +156,8 @@ void check_config(const Config& config) {
     } else {
         if (solver != "exact" && solver != "hll" && solver != "hllc" && solver != "roe" && solver != "osher")
             throw std::runtime_error("Неизвестный решатель Римана");
-        if (scheme != "none" && scheme != "godunov" && scheme != "kolgan" && scheme != "gkr")
+        if (scheme != "none" && scheme != "godunov" && scheme != "kolgan" && scheme != "gkr"
+                && scheme != "rk3")
             throw std::runtime_error("Неизвестная сеточная схема");
         if (scheme == "none" && solver != "exact")
             throw std::runtime_error("Для none доступен только exact");
@@ -165,9 +166,13 @@ void check_config(const Config& config) {
     const auto& reconstruction = config.solver.reconstruction;
     const bool use_semenov = reconstruction == "semenov_sequential"
         || reconstruction == "semenov_simultaneous";
-    if (reconstruction != "minmod" && !use_semenov) {
+    const bool use_eno3 = reconstruction == "eno3";
+    if (reconstruction != "minmod" && !use_semenov && !use_eno3) {
         throw std::runtime_error(
-            "Для method.reconstruction доступны minmod, semenov_sequential и semenov_simultaneous");
+            "Для method.reconstruction доступны minmod, semenov_sequential, semenov_simultaneous и eno3");
+    }
+    if ((scheme == "rk3") != use_eno3) {
+        throw std::runtime_error("Схема rk3 и реконструкция eno3 должны использоваться вместе");
     }
     if (use_semenov && scheme != "kolgan" && scheme != "gkr") {
         throw std::runtime_error("Для реконструкции Семёнова нужна схема kolgan или gkr");
