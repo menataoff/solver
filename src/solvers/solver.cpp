@@ -2,14 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
-#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <limits>
-#include <sstream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <ctime>
 
 Solver::Solver(Config input) : config(std::move(input)) {
     const auto& domain = config.domain;
@@ -38,7 +37,11 @@ std::vector<SolutionPoint> Solver::get_solution() const {
     const auto n = config.grid.cells;
     std::vector<SolutionPoint> points;
     auto add_point = [&](double x, std::size_t i) {
-        points.push_back({x, cell_solution(i), config.solver.linear()});
+
+        double x_left = face(i);
+        double x_right = face(i + 1);
+
+        points.push_back({x, cell_solution(i), config.solver.linear(), x_left, x_right});
     };
     if (config.output.mode == "point") {
         const double x = config.output.sample_x;
@@ -59,19 +62,13 @@ std::vector<SolutionPoint> Solver::get_solution() const {
 }
 
 void Solver::save_results() {
+
     const auto points = get_solution();
-    if (config.output.console_output) {
+
+    if (config.output.console_output)
         std::cout << "# t=" << std::setprecision(17) << time << '\n';
-        data_manager.write_output(config.output, points);
-    } else {
-        std::ostringstream label;
-        label << std::setprecision(17) << time;
-        const std::filesystem::path base(config.output.file);
-        OutputConfig output = config.output;
-        output.file = (base.parent_path() / (base.stem().string() + "_t_" + label.str()
-                         + (base.extension().empty() ? ".csv" : base.extension().string()))).string();
-        data_manager.write_output(output, points);
-    }
+
+    data_manager.write_output(config.output, points);
 }
 
 void Solver::solve() {
@@ -80,16 +77,55 @@ void Solver::solve() {
     if (!std::isfinite(end_time) || end_time <= time)
         throw std::invalid_argument("Конечное время должно быть больше текущего");
 
+
+    stats = {};
+
+    bool linear = config.solver.linear();
+
+    bool periodic = config.boundary.left.type == BoundaryType::Periodic;
+
+    std::vector<double> q;
+
+    if (linear)
+        q.resize(config.grid.cells);
+
+    apply_boundary();
+
     while (true) {
-        apply_boundary();
-        save_results();
+
+
+        if (linear) {
+
+        for (std::size_t i = 0; i < q.size(); i++)
+            q[i] = cell_solution(i).density;
+
+        double tv = total_variation(q, periodic);
+
+        update_tv(stats, tv);
+        }
+
+
         if (time >= end_time) break;
+
+        std::clock_t start = std::clock();
 
         const double allowed = stable_dt();
         if (!std::isfinite(allowed) || allowed <= 0)
             throw std::runtime_error("Схема вернула некорректный шаг времени");
         advance(std::min(allowed, end_time - time));
+
+        stats.steps++;
+
+        if (end_time - time <= 1e-12 * end_time) //добавил поправку ко времени чтобы не делать лишний шаг
+            time = end_time;
+
+        apply_boundary();
+
+        std::clock_t finish = std::clock();
+
+        stats.cpu_s += double(finish - start) / CLOCKS_PER_SEC;
     }
+    save_results();
 }
 
 void Solver::advance(double dt) {
