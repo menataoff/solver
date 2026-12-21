@@ -1,11 +1,14 @@
 #pragma once
 
 #include <cstddef>
+#include <utility>
 
 #include "state/state.hpp"
 #include "waves.hpp"
 
 struct SolverConfig;
+
+enum class WaveEstimate;
 
 struct RiemannSolution {
     PrimitiveState left_state;
@@ -31,8 +34,12 @@ public:
 private:
     enum class Method { Exact, Hll, Hllc, Roe, Osher };
     Method method = Method::Exact;
+    WaveEstimate estimate;
+
     std::size_t max_iterations;
     double tolerance;
+
+    std::pair<double, double> wave_speeds(PrimitiveState left, PrimitiveState right);
 
     Flux exact_flux(PrimitiveState left, PrimitiveState right);
     Flux hll_flux(PrimitiveState left, PrimitiveState right);

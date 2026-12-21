@@ -13,7 +13,7 @@ void LinearSolver::update_grid(double dt) {
     const double speed = config.solver.speed;
     if (speed == 0) return;
     const auto& scheme = config.solver.solver;
-    const double c = std::abs(speed) * dt / grid.width(0);
+    const double c = std::abs(speed) * dt / grid.width(0); //мб лишнее
     const int direction = speed > 0 ? 1 : -1;
     const bool wide = needs_second_layer(scheme);
     const auto n = static_cast<std::ptrdiff_t>(grid.size());

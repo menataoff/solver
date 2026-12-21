@@ -30,6 +30,21 @@ SolverConfig read_method(const YAML::Node& method) {
     SolverConfig config;
     config.riemann_solver = method["solver"].as<std::string>();
     config.solver = method["scheme"].as<std::string>();
+
+    if (method["wave_speeds"]) {
+
+    const auto name = method["wave_speeds"].as<std::string>();
+
+    if (name == "einfeldt")
+        config.wave_speeds = WaveEstimate::Einfeldt;
+
+    else if (name == "toro")
+        config.wave_speeds = WaveEstimate::Toro;
+
+    else if (name != "davis")
+        throw std::runtime_error("Для method.wave_speeds доступны davis, einfeldt и toro");
+    }
+
     if (config.cross()) read_cross(method, config);
     if (config.linear()) config.speed = method["speed"].as<double>();
     if (method["max_iterations_pressure"])
@@ -64,9 +79,19 @@ PrimitiveState read_state(const YAML::Node& state, bool linear) {
 }
 
 InitialConfig read_initial(const YAML::Node& initial, bool linear) {
-    return {read_state(initial["left"], linear), read_state(initial["right"], linear)};
-}
 
+    InitialConfig config{};
+
+    if (linear && initial["profile"]) {
+        config.profile = initial["profile"].as<std::string>();
+    }
+    else {
+        config.left = read_state(initial["left"], linear);
+        config.right = read_state(initial["right"], linear);
+    }
+
+    return config;
+}
 BoundaryType read_boundary_type(const std::string& type) {
     if (type == "open") return BoundaryType::Open;
     if (type == "wall") return BoundaryType::Wall;
