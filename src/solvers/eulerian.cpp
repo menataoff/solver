@@ -21,7 +21,7 @@ static std::vector<double> make_faces(const Config& config) {
 EulerianSolver::EulerianSolver(Config input)
     : Solver(std::move(input)), grid(make_faces(config), config.grid.ghost_layers) {
     if (grid.ghost_layers() == 0 || grid.ghost_layers() > grid.size())
-        throw std::invalid_argument("Число призрачных слоев должно быть от 1 до числа ячеек");
+        throw std::invalid_argument("Число слоёв фиктивных ячеек должно быть от 1 до числа ячеек");
 
     const auto left = cell_state(config.initial.left);
     const auto right = cell_state(config.initial.right);
@@ -68,7 +68,7 @@ void EulerianSolver::apply_boundary() {
                     ghost = grid.cell(is_left ? n - 1 - layer : layer);
                     break;
                 case BoundaryType::Mixed:
-                    throw std::invalid_argument("для mixed пока не определено правило заполнения призрачных ячеек");
+                    throw std::invalid_argument("для mixed пока не определено правило заполнения фиктивных ячеек");
             }
         };
         fill(left, true);

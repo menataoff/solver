@@ -17,18 +17,7 @@ static double entropy_fix(double lambda, double lambda_l, double lambda_r) {
 }
 
 Flux RiemannSolver::roe_flux(PrimitiveState left, PrimitiveState right) {
-    double sqrt_l = std::sqrt(left.density);
-    double sqrt_r = std::sqrt(right.density);
-
-    double rho = sqrt_l * sqrt_r;
-
-    double u = (sqrt_l * left.velocity + sqrt_r * right.velocity)
-             / (sqrt_l + sqrt_r);
-
-    double H = (sqrt_l * total_entalpy(left) + sqrt_r * total_entalpy(right))
-             / (sqrt_l + sqrt_r);
-
-    double a = std::sqrt((env.gamma - 1.0) * (H - 0.5 * u * u));
+    const auto [rho, u, H, a] = make_roe_basis(left, right);
 
     double lambda_1 = u - a;
     double lambda_2 = u;

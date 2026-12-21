@@ -149,7 +149,7 @@ void check_config(const Config& config) {
         if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))
             throw std::runtime_error("Проверь схему переноса и method.speed");
         if (needs_second_layer(scheme) && config.grid.ghost_layers < 2)
-            throw std::runtime_error("Схеме переноса нужны два призрачных слоя");
+            throw std::runtime_error("Схеме переноса нужны два слоя фиктивных ячеек");
     } else if (config.solver.cross()) {
         if (config.boundary.left.type == BoundaryType::Mixed || config.boundary.right.type == BoundaryType::Mixed)
             throw std::runtime_error("Для схемы крест не поддерживается mixed");

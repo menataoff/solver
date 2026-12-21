@@ -8,11 +8,12 @@ public:
     explicit EulerianSolver(Config config);
 
 protected:
+    void apply_boundary() override;
+
     Grid grid;
 
 private:
     ConservativeState cell_state(PrimitiveState state) const;
-    void apply_boundary() override;
     double face(std::size_t index) const override;
     PrimitiveState cell_solution(std::size_t index) const override;
 };
