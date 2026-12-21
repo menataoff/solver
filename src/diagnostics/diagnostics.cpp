@@ -1,5 +1,4 @@
 #include "diagnostics/diagnostics.hpp"
-
 #include <cmath>
 
 double total_variation(const std::vector<double>& q, bool periodic) {

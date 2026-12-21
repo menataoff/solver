@@ -1,6 +1,8 @@
 #pragma once
 
 #include "data_manager/data_manager.hpp"
+#include "diagnostics/diagnostics.hpp"
+
 
 class Solver {
 public:
@@ -28,5 +30,6 @@ private:
     void advance(double dt);
 
     DataManager data_manager;
+    Statistics stats;
     double time = 0.0;
 };

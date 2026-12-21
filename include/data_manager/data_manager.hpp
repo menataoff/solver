@@ -10,6 +10,8 @@ struct SolutionPoint {
     double x;
     PrimitiveState state;
     bool scalar = false;
+    double x_left = 0.0;
+    double x_right = 0.0;
 };
 
 struct SolutionPoint2D {
