@@ -17,6 +17,18 @@ struct RarefactionWave {
 
 using Wave = std::variant<ShockWave,RarefactionWave>;
 
+struct RoeAverages {
+    double density;
+    double velocity;
+    double enthalpy;
+    double sound_speed;
+};
+
+RoeAverages roe_averages(PrimitiveState left, PrimitiveState right);
+
+double outer_wave_speed(PrimitiveState state, double star_pressure,
+                        WaveDirection direction);
+
 double wave_function(double star_pressure, PrimitiveState state);
 double wave_function_derivative(double star_pressure, PrimitiveState state);
 

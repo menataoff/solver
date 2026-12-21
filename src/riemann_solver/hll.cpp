@@ -1,12 +1,32 @@
 #include "riemann_solver/riemann_solver.hpp"
 #include "physics/physics.hpp"
+#include "data_manager/config.hpp"
 
 #include <algorithm>
 #include <utility>
 
-static std::pair<double, double> wave_speeds(PrimitiveState left, PrimitiveState right) {
+std::pair<double, double> RiemannSolver::wave_speeds(
+    PrimitiveState left, PrimitiveState right) {
+
+    if (estimate == WaveEstimate::Toro) {
+
+        double p_star = acoustic_pressure_guess(left, right);
+
+        return {outer_wave_speed(left, p_star, WaveDirection::Left),
+                outer_wave_speed(right, p_star, WaveDirection::Right)};
+    }
+
     double a_l = sound_speed(left);
     double a_r = sound_speed(right);
+
+    if (estimate == WaveEstimate::Einfeldt) {
+
+        const auto roe = roe_averages(left, right);
+
+        return {std::min(left.velocity - a_l, roe.velocity - roe.sound_speed),
+                std::max(right.velocity + a_r, roe.velocity + roe.sound_speed)};
+    }
+
     return {std::min(left.velocity - a_l, right.velocity - a_r),
             std::max(left.velocity + a_l, right.velocity + a_r)};
 }

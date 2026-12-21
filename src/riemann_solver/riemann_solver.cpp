@@ -7,7 +7,9 @@
 #include <algorithm>
 
 RiemannSolver::RiemannSolver(const SolverConfig& config)
-    : max_iterations(config.max_iterations_pressure), tolerance(config.epsilon_pressure) {
+    :estimate(config.wave_speeds),
+    max_iterations(config.max_iterations_pressure),
+    tolerance(config.epsilon_pressure) {
     const auto& name = config.riemann_solver;
     if (name == "exact") method = Method::Exact;
     else if (name == "hll") method = Method::Hll;
@@ -110,21 +112,20 @@ double RiemannSolver::find_star_density(double star_pressure, PrimitiveState sta
     return state.density * std::pow(ratio, 1.0 / env.gamma); // из обычной адиабаты
 }
 
-Wave RiemannSolver::find_wave(PrimitiveState state, PrimitiveState star_state, WaveDirection direction) {
-    const double sigma = (direction == WaveDirection::Right) ? 1.0 : -1.0; //-1 - левая, 1 - правая
-    const double gamma = env.gamma;
-    if (star_state.pressure > state.pressure) { // УВ
-        ShockWave wave;
-        double shock_speed = state.velocity + sigma*sound_speed(state)*std::sqrt(((gamma + 1) * (star_state.pressure / state.pressure) + gamma - 1) / (2*gamma));
-        wave.shock_speed = shock_speed;
-        return wave;
-    }
-    RarefactionWave wave;
-    double head_speed = state.velocity + sigma*sound_speed(state);
-    double tail_speed = star_state.velocity + sigma*sound_speed(star_state);
-    wave.head_speed = head_speed;
-    wave.tail_speed = tail_speed;
-    return wave;
+Wave RiemannSolver::find_wave(PrimitiveState state,
+                              PrimitiveState star_state,
+                              WaveDirection direction) {
+
+    const double speed = outer_wave_speed(state, star_state.pressure, direction);
+
+    if (star_state.pressure > state.pressure)
+        return ShockWave{speed};
+
+    const double sigma = direction == WaveDirection::Right ? 1.0 : -1.0;
+
+    const double tail = star_state.velocity + sigma * sound_speed(star_state);
+
+    return RarefactionWave{speed, tail};
 }
 
 RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right) {

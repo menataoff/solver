@@ -4,6 +4,32 @@
 #include <algorithm>
 #include <cmath>
 
+
+RoeAverages roe_averages(PrimitiveState left, PrimitiveState right) {
+
+    const auto [rho, u, H, a] = make_roe_basis(left, right);
+    return {rho, u, H, a};
+}
+
+double outer_wave_speed(PrimitiveState state, double star_pressure,
+                        WaveDirection direction) {
+
+    const double sigma = direction == WaveDirection::Right ? 1.0 : -1.0;
+
+    const double gamma = env.gamma;
+
+    double q = 1.0;
+
+    if (star_pressure > state.pressure) {
+
+        double ratio = star_pressure / state.pressure;
+
+        q = std::sqrt(((gamma + 1) * ratio + gamma - 1) / (2 * gamma));
+    }
+
+    return state.velocity + sigma * sound_speed(state) * q;
+}
+
 double wave_function(double star_pressure, PrimitiveState state) {
     const double gamma = env.gamma;
 

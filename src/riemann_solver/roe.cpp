@@ -17,7 +17,10 @@ static double entropy_fix(double lambda, double lambda_l, double lambda_r) {
 }
 
 Flux RiemannSolver::roe_flux(PrimitiveState left, PrimitiveState right) {
-    const auto [rho, u, H, a] = make_roe_basis(left, right);
+
+    const auto [rho, u, H, a] = roe_averages(left, right);
+
+
 
     double lambda_1 = u - a;
     double lambda_2 = u;

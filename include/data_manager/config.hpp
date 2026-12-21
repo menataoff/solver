@@ -18,6 +18,7 @@ struct DomainConfig {
 struct InitialConfig {
     PrimitiveState left;
     PrimitiveState right;
+    std::string profile;  // добавляем возможность задания профиля
 };
 
 struct BoundarySideConfig {
@@ -55,6 +56,8 @@ struct OutputConfig {
 enum class CrossEnergy { Internal, Total, Weighted };
 enum class ReconstructionVariables { Characteristic, Conservative };
 
+enum class WaveEstimate { Davis, Einfeldt, Toro };
+
 struct SolverConfig {
     std::string riemann_solver; // Локальная задача Римана
     std::string solver;         // Схема на сетке
@@ -69,6 +72,8 @@ struct SolverConfig {
     CrossEnergy energy = CrossEnergy::Internal;
     double nu1 = 0.2;
     double nu2 = 1.5;
+
+    WaveEstimate wave_speeds = WaveEstimate::Davis;
 
     bool cross() const {
         return solver == "cross";
