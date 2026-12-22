@@ -14,7 +14,9 @@ names.update(maccormack_k0="Мак-Кормак, κ = 0", cross_q0="Без вя�
              cross_q2="Квадратичная", cross_q12="Смешанная", upwind="Уголок",
              lax_friedrichs="Лакс — Фридрихс", lax_wendroff="Лакс — Вендрофф", beam_warming="Бим — Уорминг")
 colors = ["#175789", "#cf531c", "#128475", "#8455a2", "#ac3057", "#686d26", "#088cb2", "#613d2c", "#29394d"]
-plt.rcParams.update({"axes.prop_cycle": plt.cycler(color=colors), "axes.spines.top": False,
+plt.rcParams.update({"text.color": "black", "axes.labelcolor": "black", "axes.titlecolor": "black",
+                     "xtick.color": "black", "ytick.color": "black", "legend.labelcolor": "black",
+                     "axes.prop_cycle": plt.cycler(color=colors), "axes.spines.top": False,
                      "axes.spines.right": False, "font.size": 10, "legend.fontsize": 9})
 
 

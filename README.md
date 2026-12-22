@@ -52,6 +52,8 @@ output: {destination: file, mode: profile, file: results/toro3.csv, overwrite: t
 
 Нужны Bash, CMake, компилятор C++17 и Python 3.10+ с venv и pip. При первом запуске нужен доступ к зависимостям CMake и PyPI. Скрипт собирает Release в `build/scripts`, запускает CTest, расчёты, строит таблицы, графики и PDF и проверяет численные допуски. Повторный запуск заменяет результаты серии. [Все ответы и ДЗ](otchety/README.md) · [Чек-лист](DONE.md).
 
+Для PDF домашних заданий установите Tectonic (проверено с 0.15.0) или XeLaTeX с пакетами `amsmath`, `fontspec`, `graphicx`, `fancyhdr` и `geometry`. Генератор ищет Tectonic в `PATH` и рядом с Python в виртуальном окружении, затем XeLaTeX в `PATH`. При первом запуске Tectonic скачивает файлы TeX и сохраняет их в кеше. Кириллические шрифты DejaVu берутся из Matplotlib.
+
 | Команда | Действие |
 |---|---|
 | `./run.sh test` | Сборка и CTest |

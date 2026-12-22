@@ -1,11 +1,9 @@
 old/
 a_old/
 .venv/
-/docs/*
 /build/
 /results/*/*.csv
 /results/*/*.error.txt
 __pycache__/
 !/results/compare/*.csv
 !/results/hw/*/*.csv
-!/docs/konspekt/

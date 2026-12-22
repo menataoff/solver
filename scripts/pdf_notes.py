@@ -38,6 +38,10 @@ def grid(rows):
 
 
 def render(path):
+    if path.parent.name == "hw":
+        from hw_pdf import render_hw
+        return render_hw(path)
+
     def header(canvas, doc):
         canvas.setFont("Bold", 8)
         canvas.setFillColor(colors.HexColor(teal))
