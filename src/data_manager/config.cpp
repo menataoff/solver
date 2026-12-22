@@ -54,6 +54,17 @@ SolverConfig read_method(const YAML::Node& method) {
     if (method["reconstruction"]) {
         config.reconstruction = method["reconstruction"].as<std::string>();
     }
+    if (method["time_step"]) {
+        const auto time_step = method["time_step"].as<std::string>();
+        if (time_step == "weno_smooth") {
+            if (config.solver != "rk3" || config.reconstruction != "weno5") {
+                throw std::runtime_error("Для method.time_step: weno_smooth выберите rk3 с weno5");
+            }
+            config.time_step = TimeStepMode::WenoSmooth;
+        } else if (time_step != "cfl") {
+            throw std::runtime_error("Для method.time_step задайте cfl или weno_smooth");
+        }
+    }
     if (method["reconstruction_variables"]) {
         if (config.solver != "rk3")
             throw std::runtime_error("method.reconstruction_variables доступен для rk3");

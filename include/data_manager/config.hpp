@@ -55,6 +55,7 @@ struct OutputConfig {
 
 enum class CrossEnergy { Internal, Total, Weighted };
 enum class ReconstructionVariables { Characteristic, Conservative };
+enum class TimeStepMode { Cfl, WenoSmooth };
 
 enum class WaveEstimate { Davis, Einfeldt, Toro };
 
@@ -74,6 +75,7 @@ struct SolverConfig {
     double nu2 = 1.5;
 
     WaveEstimate wave_speeds = WaveEstimate::Davis;
+    TimeStepMode time_step = TimeStepMode::Cfl;
 
     bool cross() const {
         return solver == "cross";

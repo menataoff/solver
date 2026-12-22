@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <iomanip>
 #include <limits>
@@ -22,6 +23,15 @@ Rk3Solver::Rk3Solver(Config input, FaceReconstruction reconstruct)
     if (grid.ghost_layers() < 2) {
         throw std::invalid_argument("Для реконструкции RK3 нужны два слоя фиктивных ячеек");
     }
+}
+
+double Rk3Solver::stable_dt() const {
+    const double cfl_step = GodunovSolver::stable_dt();
+    if (config.solver.time_step == TimeStepMode::WenoSmooth) {
+        // На равномерной сетке шаг CFL уже пропорционален dx.
+        return cfl_step * std::min(1.0, std::pow(grid.width(0), 2.0 / 3.0));
+    }
+    return cfl_step;
 }
 
 void Rk3Solver::compute_fluxes(double /*dt*/) {
