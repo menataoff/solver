@@ -108,7 +108,19 @@ void Solver::solve() {
         const double allowed = stable_dt();
         if (!std::isfinite(allowed) || allowed <= 0)
             throw std::runtime_error("Схема вернула некорректный шаг времени");
-        advance(std::min(allowed, end_time - time));
+        try {
+            advance(std::min(allowed, end_time - time));
+        } catch (const std::runtime_error&) {
+            // сохраняем время и число принятых шагов до отказа, без фиктивного профиля
+            if (!config.output.tables.empty()) {
+                stats.cpu_s += double(std::clock() - start) / CLOCKS_PER_SEC;
+                auto partial = config;
+                partial.output.sample_time = time;
+                data_manager.append_stats(config.output.tables, config.output.run_id,
+                                          partial, stats, semenov_passes);
+            }
+            throw;
+        }
 
         stats.steps++;
 

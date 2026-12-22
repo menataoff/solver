@@ -96,7 +96,7 @@ def analyse():
     stats = pd.read_csv(raw / "stats.csv").drop(columns="scheme")
     points = pd.read_csv(raw / "solutions.csv").groupby("run_id")
     references = {r.test: pd.read_csv(raw / (r.stem+".csv")) for r in runs.itertuples() if r.scheme=="exact"}
-    failed = runs[runs.error.notna()]
+    failed = runs[runs.error.notna()].merge(stats, on="run_id", validate="one_to_one")
     failed.to_csv(results / "failures.csv", index=False)
     ok = runs[runs.error.isna() & ~runs.scheme.isin(["exact","recon"])]
     data = ok.merge(stats, on="run_id", how="left", validate="one_to_one")
@@ -122,7 +122,11 @@ def analyse():
                              t_end=0, steps=0, Linf=r.Linf, cpu_s=r.cpu_s, passes_total=r.passes,
                              run_id=run.run_id, variant="base", stem=run.stem))
 
-    table = pd.DataFrame(rows).drop(columns=["error", "requested_cfl"])
+    table = pd.DataFrame(rows)
+    table["status"] = "ok"
+    # отказ также является исходом опыта. t_end — достигнутое время, нормы отсутствуют
+    table = pd.concat([table, failed.assign(status="failed")], ignore_index=True)
+    table = table.drop(columns=["error", "requested_cfl", "requested_flux"])
     columns = "scheme flux test N CFL t_end L1 Linf cpu_s steps TV_growth".split()
     table = table[columns + [c for c in table if c not in columns]]
     table = table.sort_values(["test", "scheme", "variant", "flux", "N"])
@@ -138,7 +142,7 @@ def analyse():
     table[~primary].to_csv(results / "variants.csv", index=False, float_format="%.12g")
     table[table.contact_cells.notna()].to_csv(compare / "widths.csv", index=False)
     print(f"Основных строк {primary.sum()}, дополнительных {(~primary).sum()}, остановок {len(failed)}")
-    return table, references, failed
+    return table[table.status == "ok"], references, failed
 
 
 if __name__ == "__main__":
