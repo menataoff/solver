@@ -15,6 +15,7 @@ endif()
 
 add_executable(solver
     src/main.cpp
+    src/mpz_solver/mpz_solver.cpp
     src/data_manager/config.cpp
     src/data_manager/data_manager.cpp
     src/grid/grid.cpp
