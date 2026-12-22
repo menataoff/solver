@@ -1,37 +1,270 @@
-gas:
-  gamma: 1.4
+# ВЫБОР РАСЧЕТА
+
+problem:
+  test: sod
 
 method:
-  solver: exact
-  scheme: none
+  scheme: godunov
+  solver: hllc
 
-domain:
-  x_min: 0.0
-  x_max: 1.0
-  discontinuity: 0.5
+  # reconstruction: minmod
+  # reconstruction_variables: characteristic
+  # time_step: cfl
+  # semenov_start: minmod
+  # kappa: 1.0
 
-initial:
-  left:
-    rho: 1.0
-    u: 0.0
-    p: 1.0
-  right:
-    rho: 0.125
-    u: 0.0
-    p: 0.1
-
-# Эти условия применяются при расчёте на сетке
-boundary:
-  left:
-    type: open
-  right:
-    type: open
+# общие настройки, переопределяют выбранный модуль
+grid: {}
 
 output:
-  destination: console
-  mode: point
-  file: output/sod.csv
-  overwrite: false
+  destination: file
+  mode: profile
+  file: results/manual.csv
+  overwrite: true
+
+  # sample_time: 0.2
   sample_x: 0.5
-  sample_time: 0.25
-  points: 1001
+  points: 8001
+
+  # reconstruction_file: results/reconstruction.csv
+
+  # после реализации:
+  # cell_bounds: false
+  # history_file: results/history.csv
+  # stats_file: results/stats.csv
+  # energy_file: results/energy.csv
+
+
+# ПОСТАНОВКИ ЗАДАЧ
+
+tasks:
+
+  sod:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {discontinuity: 0.5, x_max: 1, x_min: 0}
+    initial:
+      left: {p: 1, rho: 1, u: 0}
+      right: {p: 0.1, rho: 0.125, u: 0}
+    boundary:
+      left: {type: open}
+      right: {type: open}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.2}
+
+  toro_1:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {discontinuity: 0.3, x_max: 1, x_min: 0}
+    initial:
+      left: {p: 1, rho: 1, u: 0.75}
+      right: {p: 0.1, rho: 0.125, u: 0}
+    boundary:
+      left: {type: open}
+      right: {type: open}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.2}
+
+  toro_2:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {discontinuity: 0.5, x_max: 1, x_min: 0}
+    initial:
+      left: {p: 0.4, rho: 1, u: -2}
+      right: {p: 0.4, rho: 1, u: 2}
+    boundary:
+      left: {type: open}
+      right: {type: open}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.15}
+
+  toro_3:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {discontinuity: 0.5, x_max: 1, x_min: 0}
+    initial:
+      left: {p: 1000, rho: 1, u: 0}
+      right: {p: 0.01, rho: 1, u: 0}
+    boundary:
+      left: {type: open}
+      right: {type: open}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.012}
+
+  toro_4:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {discontinuity: 0.4, x_max: 1, x_min: 0}
+    initial:
+      left: {p: 460.894, rho: 5.99924, u: 19.5975}
+      right: {p: 46.095, rho: 5.99242, u: -6.19633}
+    boundary:
+      left: {type: open}
+      right: {type: open}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.035}
+
+  toro_5:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {discontinuity: 0.8, x_max: 1, x_min: 0}
+    initial:
+      left: {p: 1000, rho: 1, u: -19.59745}
+      right: {p: 0.01, rho: 1, u: -19.59745}
+    boundary:
+      left: {type: open}
+      right: {type: open}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.012}
+
+  smooth:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {x_max: 1, x_min: 0}
+    initial: {profile: smooth}
+    boundary:
+      left: {type: periodic}
+      right: {type: periodic}
+    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 1}
+
+  lin_sine:
+    model: linear
+    domain: {x_max: 1, x_min: 0}
+    initial: {profile: lin_sine}
+    boundary:
+      left: {type: periodic}
+      right: {type: periodic}
+    grid: {cells: 200, cfl: 0.5, ghost_layers: 2}
+    output: {sample_time: 1}
+
+  combined:
+    model: linear
+    domain: {x_max: 1, x_min: 0}
+    initial: {profile: combined}
+    boundary:
+      left: {type: periodic}
+      right: {type: periodic}
+    grid: {cells: 400, cfl: 0.5, ghost_layers: 2}
+    output: {sample_time: 5}
+
+  hopf:
+    model: hopf
+    domain: {x_max: 1, x_min: 0}
+    initial: {profile: hopf}
+    boundary:
+      left: {type: periodic}
+      right: {type: periodic}
+    grid: {cells: 200, cfl: 0.8, ghost_layers: 2}
+    output: {sample_time: 0.4}
+
+  cavity:
+    model: cavity
+    gas: {g_x: 0.0, g_y: 0.0}
+    domain: {length_x: 1, length_y: 1}
+    grid: {cfl: 0.4, nx: 129, ny: 129}
+    cavity:
+      lid_velocity: 1
+      mach: 0.05
+      reynolds: 400
+      rho: 1
+      tolerance: 1.0e-05
+    output: {sample_time: 1.0, save_every: 1000}
+
+  custom:
+    model: gas
+    gas: {gamma: 1.4}
+    domain: {x_min: 0, x_max: 1, discontinuity: 0.5}
+
+    initial:
+      # profile: lin_sine
+      left: {rho: 1, u: 0, p: 1, q: 1}
+      right: {rho: 0.125, u: 0, p: 0.1, q: 0}
+
+    boundary:
+      left:
+        type: open
+        state: {rho: 1, u: 0, p: 1, q: 1}
+        alpha: 1.0
+        beta: 0.0
+
+      right:
+        type: open
+        state: {rho: 0.125, u: 0, p: 0.1, q: 0}
+        alpha: 1.0
+        beta: 0.0
+
+    grid: {cells: 100, cfl: 0.4, ghost_layers: 2}
+    output: {sample_time: 0.2}
+
+
+# НАСТРОЙКИ СХЕМ
+
+schemes:
+
+  none: {}
+
+  godunov: {}
+
+  kolgan:
+    reconstruction: minmod
+
+  gkr:
+    reconstruction: minmod
+
+  rk3:
+    reconstruction: weno5
+    reconstruction_variables: characteristic
+
+  cross:
+    energy: internal
+    nu1: 0.2
+    nu2: 1.5
+
+  maccormack:
+    alternate: false
+
+  maccormack_2d: {}
+
+  upwind:
+    reconstruction: minmod
+
+  lax_friedrichs: {}
+
+  lax_wendroff: {}
+
+  beam_warming: {}
+
+  tvd_minmod: {}
+
+  tvd_superbee: {}
+
+  tvd_vanleer: {}
+
+  tvd_mc: {}
+
+
+# НАСТРОЙКИ РЕШАТЕЛЕЙ
+
+solvers:
+
+  exact:
+    max_iterations_pressure: 16
+    epsilon_pressure: 1.0e-6
+
+  hll:
+    wave_speeds: einfeldt
+
+  hllc:
+    wave_speeds: einfeldt
+
+  roe: {}
+
+  osher: {}
+
+  none: {}
+
+  linear:
+    speed: 1.0
+
+  hopf: {}

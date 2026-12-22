@@ -7,6 +7,11 @@
 #include <cstddef>
 #include <string>
 
+struct ProblemConfig {
+    std::string model = "gas";
+    std::string test = "custom";
+};
+
 struct DomainConfig {
     double x_min;
     double x_max;
@@ -18,7 +23,7 @@ struct DomainConfig {
 struct InitialConfig {
     PrimitiveState left;
     PrimitiveState right;
-    std::string profile;  // добавляем возможность задания профиля
+    std::string profile;
 };
 
 struct BoundarySideConfig {
@@ -48,39 +53,56 @@ struct OutputConfig {
     bool overwrite = false;
     double sample_x = 0;
     double sample_time;
-    std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
+    std::size_t points = 1001;
     std::size_t save_every = 1;
     std::string reconstruction_file;
 };
 
 enum class CrossEnergy { Internal, Total, Weighted };
 enum class ReconstructionVariables { Characteristic, Conservative };
+enum class TimeStepMode { Cfl, WenoSmooth };
 
 enum class WaveEstimate { Davis, Einfeldt, Toro };
 
 struct SolverConfig {
-    std::string riemann_solver; // Локальная задача Римана
-    std::string solver;         // Схема на сетке
+    std::string riemann_solver;
+    std::string solver;
     std::size_t max_iterations_pressure = 16;
     double epsilon_pressure = 1e-6;
-    //задание метода реконструкции
+
     std::string reconstruction = "minmod";
-    ReconstructionVariables reconstruction_variables = ReconstructionVariables::Characteristic;
-    reconstruction::SemenovStart semenov_start = reconstruction::SemenovStart::Minmod;
+    ReconstructionVariables reconstruction_variables =
+        ReconstructionVariables::Characteristic;
+
+    reconstruction::SemenovStart semenov_start =
+        reconstruction::SemenovStart::Minmod;
+
     double speed = 0;
+    double kappa = 1.0;
+    bool alternate = false;
 
     CrossEnergy energy = CrossEnergy::Internal;
     double nu1 = 0.2;
     double nu2 = 1.5;
 
     WaveEstimate wave_speeds = WaveEstimate::Davis;
+    TimeStepMode time_step = TimeStepMode::Cfl;
 
     bool cross() const {
         return solver == "cross";
-    } //убрать это задаем вязкость просто двумя числами это вполне однозначно
-    bool linear() const { return riemann_solver == "linear"; }
+    }
+
+    bool linear() const {
+        return riemann_solver == "linear";
+    }
+
+    bool scalar() const {
+        return linear() || riemann_solver == "hopf";
+    }
+
     bool semenov() const {
-        return reconstruction == "semenov_sequential" || reconstruction == "semenov_simultaneous";
+        return reconstruction == "semenov_sequential"
+            || reconstruction == "semenov_simultaneous";
     }
 };
 
@@ -101,4 +123,5 @@ struct Config {
     OutputConfig output;
     SolverConfig solver;
     CavityConfig cavity{};
+    ProblemConfig problem;
 };
