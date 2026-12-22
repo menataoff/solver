@@ -1,5 +1,7 @@
 """Рисунки исследований. Обычные профили строит Visualiser."""
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
 import numpy as np
 import pandas as pd
 
@@ -74,14 +76,14 @@ def draw(table, references):
         for n in [100,200]:
             rows = euler[(euler.test == test) & (euler.N == n)]
             curves(rows, f"{title} · N = {n}", f"toro/{test}_N{n}")
-        for method in ["eno3","weno5"]:
-            row = euler[(euler.test == test) & (euler.N == 100) & (euler.scheme == method)].iloc[0]
-            faces(row, references[test])
+        high_order = euler[(euler.test == test) & (euler.N == 100)]
+        eno_profiles(high_order[high_order.scheme == "eno3"], references[test], f"hw/eno3/{test}")
+        faces(high_order[high_order.scheme == "weno5"].iloc[0], references[test])
         curves(rows[rows.scheme.isin(["maccormack","gkr"])], f"{title} · N = 200", f"hw/maccormack/{test}")
         if test in ("toro3","toro4"):
-            group = table[(table.test==test) & (table.scheme=="eno3") & (table.N==100)]
-            curves(group, f"{title} · ENO-3 · N = 100", f"hw/eno3/{test}_variables",
-                   lambda r: "Характеристические" if r.variant=="base" else "Консервативные")
+            group = table[(table.test == test) & (table.scheme == "eno3") & (table.N == 100)
+                          & table.variant.isin(["base", "conservative"])]
+            eno_profiles(group, references[test], f"hw/eno3/{test}_variables")
 
     transport = base[base.test == "lin_sine"]
     chart(transport, "N", "L1", "Перенос синусоиды", "linear/order", "Число ячеек N")
@@ -106,6 +108,48 @@ def draw(table, references):
     for test in ["sod", "toro1", "toro2", "toro3", "toro4", "toro5"]:
         rows = euler[(euler.test==test) & (euler.N==200) & euler.scheme.isin(["gk","gkr","semenov"])]
         curves(rows, f"{test} · Линейная реконструкция · N = 200", f"hw/semenov/{test}")
+
+
+def eno_profiles(rows, ref, path):
+    rows = rows.sort_values("variant")
+    columns = len(rows)
+    fig, axes = plt.subplots(6, columns, figsize=(9 if columns == 1 else 12, 7),
+                             sharex=True, sharey="row", squeeze=False,
+                             height_ratios=[4, .65] * 3, layout="constrained")
+    first = rows.iloc[0]
+    fig.suptitle(f"ENO-3 · Торо {first.test[-1]} · N = {first.N}")
+    stencil_colors = ListedColormap(colors[:3])
+    for column, row in enumerate(rows.itertuples()):
+        data = pd.read_csv(raw / (row.stem + ".csv"))
+        traces = pd.read_csv(raw / (row.stem + "_faces.csv"))
+        # След слева от грани восстановлен на правом краю ячейки.
+        right_edges = traces[traces.side == "left"]
+        stencils = right_edges.pivot(index="cell", columns="component", values="stencil")
+        edges = traces.drop_duplicates("face").sort_values("face").x.to_numpy()
+        if row.variant == "conservative":
+            title = "Консервативные переменные"
+            components = [("rho", "ρ"), ("momentum", "ρu"), ("energy", "E")]
+        else:
+            title = "Характеристические переменные"
+            components = [("w1", "w₁"), ("w2", "w₂"), ("w3", "w₃")]
+        axes[0, column].set_title(title)
+        for index, ((var, label), (component, band_label)) in enumerate(
+                zip([("rho", "ρ"), ("u", "u"), ("p", "p")], components)):
+            profile, band = axes[2*index:2*index+2, column]
+            profile.plot(ref.x, ref[var], color="#243349", label="Точное решение")
+            profile.plot(data.x, data[var], "o-", color=colors[1], markersize=2.7, label="ENO-3")
+            profile.set_ylabel(label)
+            profile.grid(alpha=.2)
+            chosen = stencils.loc[np.arange(len(data)), component].to_numpy()
+            band.pcolormesh(edges, [0, 1], chosen[np.newaxis, :], cmap=stencil_colors,
+                            vmin=-.5, vmax=2.5, shading="flat")
+            band.set(yticks=[], xlim=(edges[0], edges[-1]))
+            band.set_ylabel(band_label, rotation=0, ha="right", va="center")
+    axes[0, 0].legend(frameon=False, loc="best")
+    handles = [Patch(color=color, label=f"S{digit}") for color, digit in zip(colors[:3], "₀₁₂")]
+    axes[-2, 0].legend(handles=handles, loc="best", ncol=3, frameon=False)
+    fig.supxlabel("x")
+    save(fig, path)
 
 
 def faces(row, ref):
