@@ -94,7 +94,7 @@ def calculate(exe):
         print(stem, error, flush=True)
         rows.append(dict(run_id=rid, test=test, scheme=name, variant=variant, stem=stem,
                          kappa=params.get("kappa"), energy=params.get("energy"), nu1=params.get("nu1"),
-                         nu2=params.get("nu2"), requested_cfl=config["grid"].get("cfl"), error=error))
+                         nu2=params.get("nu2"), requested_cfl=config["grid"].get("cfl"), requested_flux=params.get("solver"), error=error))
     with (root / "runs.csv").open("w") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0])
         writer.writeheader()
