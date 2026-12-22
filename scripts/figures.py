@@ -77,13 +77,14 @@ def draw(table, references):
             rows = euler[(euler.test == test) & (euler.N == n)]
             curves(rows, f"{title} · N = {n}", f"toro/{test}_N{n}")
         high_order = euler[(euler.test == test) & (euler.N == 100)]
-        eno_profiles(high_order[high_order.scheme == "eno3"], references[test], f"hw/eno3/{test}")
-        faces(high_order[high_order.scheme == "weno5"].iloc[0], references[test])
+        for scheme in ("eno3", "weno5"):
+            reconstruction_profiles(high_order[high_order.scheme == scheme], references[test],
+                                    f"hw/{scheme}/{test}")
         curves(rows[rows.scheme.isin(["maccormack","gkr"])], f"{title} · N = 200", f"hw/maccormack/{test}")
         if test in ("toro3","toro4"):
             group = table[(table.test == test) & (table.scheme == "eno3") & (table.N == 100)
                           & table.variant.isin(["base", "conservative"])]
-            eno_profiles(group, references[test], f"hw/eno3/{test}_variables")
+            reconstruction_profiles(group, references[test], f"hw/eno3/{test}_variables")
 
     transport = base[base.test == "lin_sine"]
     chart(transport, "N", "L1", "Перенос синусоиды", "linear/order", "Число ячеек N")
@@ -110,21 +111,23 @@ def draw(table, references):
         curves(rows, f"{test} · Линейная реконструкция · N = 200", f"hw/semenov/{test}")
 
 
-def eno_profiles(rows, ref, path):
+def reconstruction_profiles(rows, ref, path):
     rows = rows.sort_values("variant")
     columns = len(rows)
     fig, axes = plt.subplots(6, columns, figsize=(9 if columns == 1 else 12, 7),
                              sharex=True, sharey="row", squeeze=False,
                              height_ratios=[4, .65] * 3, layout="constrained")
     first = rows.iloc[0]
-    fig.suptitle(f"ENO-3 · Торо {first.test[-1]} · N = {first.N}")
+    method = names[first.scheme]
+    is_eno = first.scheme == "eno3"
+    fig.suptitle(f"{method} · Торо {first.test[-1]} · N = {first.N}")
     stencil_colors = ListedColormap(colors[:3])
     for column, row in enumerate(rows.itertuples()):
         data = pd.read_csv(raw / (row.stem + ".csv"))
         traces = pd.read_csv(raw / (row.stem + "_faces.csv"))
         # След слева от грани восстановлен на правом краю ячейки.
-        right_edges = traces[traces.side == "left"]
-        stencils = right_edges.pivot(index="cell", columns="component", values="stencil")
+        right_edges = traces[traces.side == "left"].set_index(["component", "cell"])
+        cells = np.arange(len(data))
         edges = traces.drop_duplicates("face").sort_values("face").x.to_numpy()
         if row.variant == "conservative":
             title = "Консервативные переменные"
@@ -137,39 +140,26 @@ def eno_profiles(rows, ref, path):
                 zip([("rho", "ρ"), ("u", "u"), ("p", "p")], components)):
             profile, band = axes[2*index:2*index+2, column]
             profile.plot(ref.x, ref[var], color="#243349", label="Точное решение")
-            profile.plot(data.x, data[var], "o-", color=colors[1], markersize=2.7, label="ENO-3")
+            profile.plot(data.x, data[var], "o-", color=colors[1], markersize=2.7, label=method)
             profile.set_ylabel(label)
             profile.grid(alpha=.2)
-            chosen = stencils.loc[np.arange(len(data)), component].to_numpy()
-            band.pcolormesh(edges, [0, 1], chosen[np.newaxis, :], cmap=stencil_colors,
-                            vmin=-.5, vmax=2.5, shading="flat")
+            edge_data = right_edges.loc[component].loc[cells]
+            if is_eno:
+                chosen = edge_data.stencil.to_numpy()
+                band.pcolormesh(edges, [0, 1], chosen[np.newaxis, :], cmap=stencil_colors,
+                                vmin=-.5, vmax=2.5, shading="flat")
+            else:
+                bottom = np.zeros(len(cells))
+                for color, weight in zip(colors[:3], edge_data[["w0", "w1", "w2"]].to_numpy().T):
+                    top = bottom + weight
+                    band.stairs(top, edges, baseline=bottom, color=color, fill=True, linewidth=0)
+                    bottom = top
+                band.set_ylim(0, 1)
             band.set(yticks=[], xlim=(edges[0], edges[-1]))
             band.set_ylabel(band_label, rotation=0, ha="right", va="center")
     axes[0, 0].legend(frameon=False, loc="best")
-    handles = [Patch(color=color, label=f"S{digit}") for color, digit in zip(colors[:3], "₀₁₂")]
+    symbol = "S" if is_eno else "ω"
+    handles = [Patch(color=color, label=f"{symbol}{digit}") for color, digit in zip(colors[:3], "₀₁₂")]
     axes[-2, 0].legend(handles=handles, loc="best", ncol=3, frameon=False)
     fig.supxlabel("x")
     save(fig, path)
-
-
-def faces(row, ref):
-    data = pd.read_csv(raw / (row.stem+".csv"))
-    traces = pd.read_csv(raw / (row.stem+"_faces.csv"))
-    fig, axes = plt.subplots(9, figsize=(9,7), sharex=True, height_ratios=[5]+[.65]*6+[4,4],
-                             layout="constrained")
-    fig.suptitle(f"{names[row.scheme]} · Торо {row.test[-1]} · N = 100")
-    for ax, var in zip([axes[0],axes[-2],axes[-1]], ["rho","u","p"]):
-        ax.plot(ref.x, ref[var], color="#243349", label="Точное решение")
-        ax.plot(data.x, data[var], "o-", color=colors[1], markersize=2.7, label=names[row.scheme])
-        ax.set_ylabel({"rho":"ρ","u":"u","p":"p"}[var])
-        ax.grid(alpha=.2)
-    for ax, ((side, comp), f) in zip(axes[1:7], traces.groupby(["side","component"])):
-        ax.stackplot(f.x, f.w0, f.w1, f.w2, colors=colors[:3], step="mid", labels=["S₀","S₁","S₂"])
-        ax.set(ylabel=f"{side[0].upper()} {comp}", ylim=(0,1), yticks=[])
-        ax.yaxis.label.set_rotation(0)
-        ax.yaxis.label.set_horizontalalignment("right")
-    handles, labels = axes[1].get_legend_handles_labels()
-    axes[0].legend(frameon=False, loc="best")
-    axes[-1].legend(handles, labels, loc="best", ncol=3, frameon=False)
-    axes[-1].set(xlabel="x", xlim=(0,1))
-    save(fig, f"hw/{row.scheme}/{row.test}")
