@@ -1,0 +1,13 @@
+method: {scheme: upwind, solver: linear, speed: 1, reconstruction: semenov_sequential, semenov_start: vanleer}
+domain: {x_min: 0, x_max: 1}
+initial: {profile: combined}
+boundary:
+  left: {type: periodic}
+  right: {type: periodic}
+grid: {cells: 100, ghost_layers: 2, cfl: 0.5}
+output:
+  destination: file
+  file: results/adv_step_sin2_semenov/vanleer_N100.csv
+  overwrite: true
+  mode: profile
+  sample_time: 5

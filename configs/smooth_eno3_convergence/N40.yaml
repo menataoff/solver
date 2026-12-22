@@ -1,0 +1,14 @@
+gas: {gamma: 1.4}
+method: {scheme: rk3, reconstruction: eno3, solver: hllc}
+domain: {x_min: 0, x_max: 1}
+initial: {profile: smooth}
+boundary:
+  left: {type: periodic}
+  right: {type: periodic}
+grid: {cells: 40, ghost_layers: 2, cfl: 0.4}
+output:
+  destination: file
+  file: results/smooth_eno3_convergence/N40.csv
+  overwrite: true
+  mode: profile
+  sample_time: 1

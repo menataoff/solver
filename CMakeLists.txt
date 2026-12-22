@@ -13,8 +13,7 @@ if(NOT yaml-cpp_FOUND)
     FetchContent_MakeAvailable(yaml-cpp)
 endif()
 
-add_executable(solver
-    src/main.cpp
+add_library(solver_core STATIC
     src/mpz_solver/mpz_solver.cpp
     src/data_manager/config.cpp
     src/data_manager/data_manager.cpp
@@ -48,6 +47,16 @@ add_executable(solver
     src/physics/profiles.cpp
     src/diagnostics/diagnostics.cpp
 )
-target_compile_features(solver PRIVATE cxx_std_17)
-target_include_directories(solver PRIVATE include)
-target_link_libraries(solver PRIVATE yaml-cpp::yaml-cpp)
+target_compile_features(solver_core PUBLIC cxx_std_17)
+target_include_directories(solver_core PUBLIC include)
+target_link_libraries(solver_core PUBLIC yaml-cpp::yaml-cpp)
+
+add_executable(solver src/main.cpp)
+target_link_libraries(solver PRIVATE solver_core)
+
+file(GLOB scripts CONFIGURE_DEPENDS scripts/*.cpp)
+foreach(script IN LISTS scripts)
+    get_filename_component(name "${script}" NAME_WE)
+    add_executable(run_${name} EXCLUDE_FROM_ALL "${script}")
+    target_link_libraries(run_${name} PRIVATE solver_core)
+endforeach()

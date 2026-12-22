@@ -109,7 +109,11 @@ InitialConfig read_initial(const YAML::Node& initial, bool linear) {
 
     InitialConfig config{};
 
-    if (linear && initial["profile"]) {
+    if (!linear && initial["profile"] && initial["profile"].as<std::string>() == "smooth") {
+        config.profile = "smooth";
+        config.left = config.right = {1, 1, 1};
+    }
+    else if (linear && initial["profile"]) {
         config.profile = initial["profile"].as<std::string>();
     }
     else {
@@ -246,6 +250,8 @@ void check_config(const Config& config) {
 
     const auto& solver = config.solver.riemann_solver;
     const auto& scheme = config.solver.solver;
+    if (config.initial.profile == "smooth" && (scheme == "none" || config.solver.cross() || config.solver.scalar()))
+        throw std::runtime_error("smooth доступен для эйлеровых схем газовой динамики");
     if (scheme == "maccormack") {
         if (solver != "none" && !config.solver.scalar())
             throw std::runtime_error("Для maccormack задайте method.solver: none, linear или hopf");
@@ -254,7 +260,7 @@ void check_config(const Config& config) {
         if (!std::isfinite(config.solver.speed) || !std::isfinite(config.solver.kappa) || config.solver.kappa < 0)
             throw std::runtime_error("Проверь method.speed и method.kappa");
         const auto& profile = config.initial.profile;
-        if (!profile.empty() && profile != "lin_sine" && profile != "combined" && profile != "hopf")
+        if (!profile.empty() && profile != "lin_sine" && profile != "combined" && profile != "hopf" && profile != "smooth")
             throw std::runtime_error("Неизвестный initial.profile");
     } else if (config.solver.linear()) {
         if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))

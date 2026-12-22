@@ -2,3 +2,6 @@ old/
 a_old/
 .venv/
 docs/
+/build/
+/results/*/*.csv
+/results/*/*.error.txt

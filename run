@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+script=${1:-scripts/all.cpp}
+if [[ ! -f "$script" || "$script" != scripts/*.cpp ]]; then
+    echo "Использование: ./run scripts/all.cpp [фильтр]" >&2
+    exit 2
+fi
+target="run_$(basename "$script" .cpp)"
+cmake -S . -B build/scripts -DCMAKE_BUILD_TYPE=Release
+cmake --build build/scripts --target "$target" --parallel "${JOBS:-4}"
+exec "build/scripts/$target" "${@:2}"

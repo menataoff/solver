@@ -1,0 +1,2 @@
+grid: {cells: 64}
+output: {file: results/recon_sin_semenov/N64.csv}

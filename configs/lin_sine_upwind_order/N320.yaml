@@ -1,0 +1,13 @@
+method: {scheme: upwind, solver: linear, speed: 1}
+domain: {x_min: 0, x_max: 1}
+initial: {profile: lin_sine}
+boundary:
+  left: {type: periodic}
+  right: {type: periodic}
+grid: {cells: 320, ghost_layers: 2, cfl: 0.5}
+output:
+  destination: file
+  file: results/lin_sine_upwind_order/N320.csv
+  overwrite: true
+  mode: profile
+  sample_time: 1
