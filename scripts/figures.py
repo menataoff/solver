@@ -44,7 +44,7 @@ def draw(table, references):
         task = rows.test.iloc[0]
         files, labels, styles = [], [], []
         if task in references:
-            files.append(raw / f"{list(references).index(task)+1:04d}_{task}_exact.csv")
+            files.append(next(raw.glob(f"????_{task}_exact.csv")))
             labels.append("Точное решение")
             styles.append("line")
         for r in rows.itertuples():

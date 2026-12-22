@@ -25,6 +25,7 @@ calculate() {
 }
 
 process() {
+    [[ -s build/studies/runs.csv ]] || { echo "Для подготовки таблиц сначала выполните ./run.sh calculate" >&2; exit 1; }
     prepare_python
     MPLBACKEND=Agg .venv/bin/python scripts/postprocess.py
 }

@@ -49,7 +49,7 @@ def render(path):
         canvas.drawString(49, 33, "Разностные методы     •     Практикум")
         canvas.drawRightString(545, 33, f"{doc.page:02d}")
 
-    doc = SimpleDocTemplate(str(path.with_suffix(".pdf")), pagesize=A4, leftMargin=43,
+    doc = SimpleDocTemplate(str(path.with_suffix(".pdf")), invariant=1, pagesize=A4, leftMargin=43,
                             rightMargin=43, topMargin=55, bottomMargin=48, title=path.stem)
     story = []
     lines = iter(path.read_text().splitlines())

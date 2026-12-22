@@ -1,18 +1,18 @@
 run_id,test,scheme,variant,stem,kappa,energy,nu1,nu2,requested_cfl,requested_flux,error,flux,reconstruction,N,CFL,t_end,cpu_s,steps,TV_growth,passes_total,passes_max,negative_predictor,recon_s,char_s,flux_s
-78,toro3,cross_q0,base,0078_toro3_cross_q0,,internal,0.0,0.0,0.5,none,Шаг времени слишком мал,none,minmod,200,0.5,0.00040098558664464055,0.018690000000000005,594,,,,0,0.0,0.0,0.0
-202,toro2,godunov,base,0202_toro2_godunov,,,,,0.4,roe,Некорректное состояние газа после обновления сетки,roe,minmod,100,0.4,0.00145542851470372,3.6e-05,1,,,,0,0.0,0.0,0.0
+78,toro3,cross_q0,base,0078_toro3_cross_q0,,internal,0.0,0.0,0.5,none,Шаг времени слишком мал,none,minmod,200,0.5,0.00040098558664464055,0.013307999999999987,594,,,,0,0.0,0.0,0.0
+202,toro2,godunov,base,0202_toro2_godunov,,,,,0.4,roe,Некорректное состояние газа после обновления сетки,roe,minmod,100,0.4,0.00145542851470372,4e-05,1,,,,0,0.0,0.0,0.0
 338,toro2,maccormack,stability,0338_toro2_maccormack,1.0,,,,0.202,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.202,0.0,7.7e-05,0,,,,1,0.0,0.0,0.0
-339,toro2,maccormack,stability,0339_toro2_maccormack,1.0,,,,0.203,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.203,0.0,7.1e-05,0,,,,1,0.0,0.0,0.0
-340,toro2,maccormack,stability,0340_toro2_maccormack,1.0,,,,0.204,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.204,0.0,5.8e-05,0,,,,1,0.0,0.0,0.0
-341,toro2,maccormack,stability,0341_toro2_maccormack,1.0,,,,0.205,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.205,0.0,5.7e-05,0,,,,1,0.0,0.0,0.0
-342,toro2,maccormack,stability,0342_toro2_maccormack,1.0,,,,0.206,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.206,0.0,5.8e-05,0,,,,1,0.0,0.0,0.0
-343,toro2,maccormack,stability,0343_toro2_maccormack,1.0,,,,0.207,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.207,0.0,5.9e-05,0,,,,1,0.0,0.0,0.0
-344,toro2,maccormack,stability,0344_toro2_maccormack,1.0,,,,0.208,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.208,0.0,5.5e-05,0,,,,1,0.0,0.0,0.0
-345,toro2,maccormack,stability,0345_toro2_maccormack,1.0,,,,0.209,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.209,0.0,5.8e-05,0,,,,1,0.0,0.0,0.0
-346,toro2,maccormack,stability,0346_toro2_maccormack,1.0,,,,0.21,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.21,0.0,5.8e-05,0,,,,1,0.0,0.0,0.0
-347,toro2,maccormack,stability,0347_toro2_maccormack,1.0,,,,0.22,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.22,0.0,8.2e-05,0,,,,1,0.0,0.0,0.0
-348,toro2,maccormack,stability,0348_toro2_maccormack,1.0,,,,0.23,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.23,0.0,5.7e-05,0,,,,1,0.0,0.0,0.0
-349,toro2,maccormack,stability,0349_toro2_maccormack,1.0,,,,0.24,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.24,0.0,5.3e-05,0,,,,1,0.0,0.0,0.0
-350,toro2,maccormack,stability,0350_toro2_maccormack,1.0,,,,0.25,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.25,0.0,5.8e-05,0,,,,1,0.0,0.0,0.0
-351,toro2,maccormack,stability,0351_toro2_maccormack,1.0,,,,0.3,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.3,0.0,6.5e-05,0,,,,1,0.0,0.0,0.0
-352,toro2,maccormack,stability,0352_toro2_maccormack,1.0,,,,0.4,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.4,0.0,6.3e-05,0,,,,1,0.0,0.0,0.0
+339,toro2,maccormack,stability,0339_toro2_maccormack,1.0,,,,0.203,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.203,0.0,5.9e-05,0,,,,1,0.0,0.0,0.0
+340,toro2,maccormack,stability,0340_toro2_maccormack,1.0,,,,0.204,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.204,0.0,5.5e-05,0,,,,1,0.0,0.0,0.0
+341,toro2,maccormack,stability,0341_toro2_maccormack,1.0,,,,0.205,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.205,0.0,6e-05,0,,,,1,0.0,0.0,0.0
+342,toro2,maccormack,stability,0342_toro2_maccormack,1.0,,,,0.206,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.206,0.0,6e-05,0,,,,1,0.0,0.0,0.0
+343,toro2,maccormack,stability,0343_toro2_maccormack,1.0,,,,0.207,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.207,0.0,6.4e-05,0,,,,1,0.0,0.0,0.0
+344,toro2,maccormack,stability,0344_toro2_maccormack,1.0,,,,0.208,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.208,0.0,6.1e-05,0,,,,1,0.0,0.0,0.0
+345,toro2,maccormack,stability,0345_toro2_maccormack,1.0,,,,0.209,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.209,0.0,6e-05,0,,,,1,0.0,0.0,0.0
+346,toro2,maccormack,stability,0346_toro2_maccormack,1.0,,,,0.21,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.21,0.0,5.9e-05,0,,,,1,0.0,0.0,0.0
+347,toro2,maccormack,stability,0347_toro2_maccormack,1.0,,,,0.22,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.22,0.0,6.5e-05,0,,,,1,0.0,0.0,0.0
+348,toro2,maccormack,stability,0348_toro2_maccormack,1.0,,,,0.23,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.23,0.0,5.5e-05,0,,,,1,0.0,0.0,0.0
+349,toro2,maccormack,stability,0349_toro2_maccormack,1.0,,,,0.24,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.24,0.0,5.8e-05,0,,,,1,0.0,0.0,0.0
+350,toro2,maccormack,stability,0350_toro2_maccormack,1.0,,,,0.25,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.25,0.0,6.2e-05,0,,,,1,0.0,0.0,0.0
+351,toro2,maccormack,stability,0351_toro2_maccormack,1.0,,,,0.3,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.3,0.0,6.4e-05,0,,,,1,0.0,0.0,0.0
+352,toro2,maccormack,stability,0352_toro2_maccormack,1.0,,,,0.4,none,Мак-Кормак: недопустимое состояние после корректора,none,minmod,200,0.4,0.0,5.6e-05,0,,,,1,0.0,0.0,0.0
