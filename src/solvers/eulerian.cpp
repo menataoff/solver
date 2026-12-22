@@ -24,34 +24,23 @@ EulerianSolver::EulerianSolver(Config input)
     if (grid.ghost_layers() == 0 || grid.ghost_layers() > grid.size())
         throw std::invalid_argument("Число слоёв фиктивных ячеек должно быть от 1 до числа ячеек");
 
-    if (config.initial.profile == "smooth") {
-        // средняя плотность в ячейке для rho = 1 + 0.2 sin(2 pi x)
-        const double k = 2 * std::acos(-1.0);
+    const auto& profile = config.initial.profile;
+    if (!profile.empty()) {
+        const bool scalar = config.solver.scalar();
+        if (!scalar && profile != "smooth")
+            throw std::invalid_argument("Неизвестный начальный профиль газа " + profile);
         for (std::size_t i = 0; i < grid.size(); ++i) {
-            double a = grid.face(i);
-            double b = grid.face(i + 1);
-            double rho = 1 + 0.2 * (std::cos(k * a) - std::cos(k * b)) / (k * (b - a));
-            grid.cell(i).c_state = to_conservative(PrimitiveState{rho, 1, 1});
+            const double x_l = grid.left_face(i);
+            const double x_r = grid.right_face(i);
+            if (scalar) {
+                const double q = linear_average(x_l, x_r, 0.0, config.solver.speed, profile);
+                grid.cell(i).c_state = {q, 0.0, 0.0};
+            } else {
+                grid.cell(i).c_state = to_conservative(smooth_wave_average(x_l, x_r));
+            }
         }
         return;
     }
-
-    if (config.solver.scalar() && !config.initial.profile.empty()) {
-
-        for (std::size_t i = 0; i < grid.size(); ++i) {
-
-            double x_l = grid.face(i);
-            double x_r = grid.face(i + 1);
-
-            double q = linear_average(x_l, x_r, 0.0,
-                                    config.solver.speed,
-                                    config.initial.profile);
-
-            grid.cell(i).c_state = {q, 0.0, 0.0};
-        }
-
-        return;
-    } // заполнение начальных данных для определнных профилей
 
     const auto left = cell_state(config.initial.left);
     const auto right = cell_state(config.initial.right);

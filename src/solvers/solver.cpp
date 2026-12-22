@@ -13,14 +13,17 @@
 Solver::Solver(Config input) : config(std::move(input)) {
     const auto& domain = config.domain;
     if (config.grid.cells == 0 || config.grid.cells == std::numeric_limits<std::size_t>::max()
-            || !std::isfinite(domain.x_min) || !std::isfinite(domain.x_max))
+            || !std::isfinite(domain.x_min) || !std::isfinite(domain.x_max)
+            || !(domain.x_min < domain.x_max))
         throw std::invalid_argument("Некорректные параметры сетки");
-    if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1
-            || (!config.solver.scalar() && (!is_valid_state(config.initial.left)
+    if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
+        throw std::invalid_argument("gas.gamma должен быть больше 1");
+    if (config.initial.profile.empty()) {
+        if ((!config.solver.scalar() && (!is_valid_state(config.initial.left)
                 || !is_valid_state(config.initial.right)))
-            || !(config.domain.x_min < config.domain.discontinuity
-                 && config.domain.discontinuity < config.domain.x_max))
-        throw std::invalid_argument("Некорректное начальное условие");
+                || !(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
+            throw std::invalid_argument("Некорректное начальное условие");
+    }
     if (!std::isfinite(config.grid.cfl) || config.grid.cfl <= 0 || config.grid.cfl > 1)
         throw std::invalid_argument("CFL должен быть в интервале (0, 1]");
     if (!config.output.console_output && config.output.file.empty())

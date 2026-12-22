@@ -4,6 +4,16 @@
 
 static const double pi = std::acos(-1.0);
 
+PrimitiveState smooth_wave_average(double x_l, double x_r) {
+    const double width = x_r - x_l;
+    const double center = x_l + 0.5 * width;
+    const double half_phase_width = pi * width;
+    // Точное среднее синуса по ячейке.
+    const double density = 1.0 + 0.2 * std::sin(2.0 * pi * center)
+        * (std::sin(half_phase_width) / half_phase_width);
+    return {density, 1.0, 1.0};
+}
+
 double linear_profile(double x, const std::string& profile) {
 
     if (profile == "hopf")

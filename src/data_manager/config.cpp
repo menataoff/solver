@@ -59,6 +59,17 @@ SolverConfig read_method(const YAML::Node& method) {
     if (method["reconstruction"]) {
         config.reconstruction = method["reconstruction"].as<std::string>();
     }
+    if (method["time_step"]) {
+        const auto time_step = method["time_step"].as<std::string>();
+        if (time_step == "weno_smooth") {
+            if (config.solver != "rk3" || config.reconstruction != "weno5") {
+                throw std::runtime_error("Для method.time_step: weno_smooth выберите rk3 с weno5");
+            }
+            config.time_step = TimeStepMode::WenoSmooth;
+        } else if (time_step != "cfl") {
+            throw std::runtime_error("Для method.time_step задайте cfl или weno_smooth");
+        }
+    }
     if (method["reconstruction_variables"]) {
         if (config.solver != "rk3")
             throw std::runtime_error("method.reconstruction_variables доступен для rk3");
@@ -84,12 +95,14 @@ SolverConfig read_method(const YAML::Node& method) {
     return config;
 }
 
-DomainConfig read_domain(const YAML::Node& domain, bool profile) {
-    const double left = domain["x_min"].as<double>();
-    const double right = domain["x_max"].as<double>();
-    const double x0 = profile && !domain["discontinuity"] ? (left + right) / 2
-                                                         : domain["discontinuity"].as<double>();
-    return {left, right, x0};
+DomainConfig read_domain(const YAML::Node& domain, bool has_discontinuity) {
+    DomainConfig config{};
+    config.x_min = domain["x_min"].as<double>();
+    config.x_max = domain["x_max"].as<double>();
+    if (has_discontinuity) {
+        config.discontinuity = domain["discontinuity"].as<double>();
+    }
+    return config;
 }
 
 PrimitiveState read_state(const YAML::Node& state, bool linear) {
@@ -105,22 +118,21 @@ PrimitiveState read_state(const YAML::Node& state, bool linear) {
     };
 }
 
-InitialConfig read_initial(const YAML::Node& initial, bool linear) {
-
+InitialConfig read_initial(const YAML::Node& initial, const SolverConfig& solver) {
     InitialConfig config{};
-
-    if (!linear && initial["profile"] && initial["profile"].as<std::string>() == "smooth") {
-        config.profile = "smooth";
-        config.left = config.right = {1, 1, 1};
-    }
-    else if (linear && initial["profile"]) {
-        config.profile = initial["profile"].as<std::string>();
-    }
-    else {
-        config.left = read_state(initial["left"], linear);
-        config.right = read_state(initial["right"], linear);
+    if (!initial["profile"]) {
+        config.left = read_state(initial["left"], solver.scalar());
+        config.right = read_state(initial["right"], solver.scalar());
+        return config;
     }
 
+    config.profile = initial["profile"].as<std::string>();
+    if (solver.scalar()) {
+        if (config.profile != "lin_sine" && config.profile != "combined" && config.profile != "hopf")
+            throw std::runtime_error("Для скалярной задачи задайте initial.profile lin_sine, combined или hopf");
+    } else if (config.profile != "smooth" || solver.cross() || solver.solver == "none") {
+        throw std::runtime_error("Профиль smooth доступен для эйлеровых сеточных схем газа");
+    }
     return config;
 }
 BoundaryType read_boundary_type(const std::string& type) {
@@ -233,13 +245,17 @@ void check_cavity(const Config& config) {
 void check_config(const Config& config) {
     const auto& domain = config.domain;
     const auto& output = config.output;
+    const bool has_discontinuity = config.initial.profile.empty();
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
         throw std::runtime_error("gas.gamma должен быть больше 1");
-    if (!config.solver.scalar() && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
+    if (has_discontinuity && !config.solver.scalar()
+            && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
         throw std::runtime_error("Проверь начальные состояния газа");
     if (config.solver.max_iterations_pressure == 0 || !(config.solver.epsilon_pressure > 0))
         throw std::runtime_error("Проверь параметры метода Ньютона");
-    if (!(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
+    if (!std::isfinite(domain.x_min) || !std::isfinite(domain.x_max) || !(domain.x_min < domain.x_max))
+        throw std::runtime_error("Проверь границы domain.x_min и domain.x_max");
+    if (has_discontinuity && !(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
         throw std::runtime_error("Разрыв должен находиться внутри области");
     if (output.mode != "point" && output.mode != "profile")
         throw std::runtime_error("output.mode: point или profile");
@@ -250,8 +266,6 @@ void check_config(const Config& config) {
 
     const auto& solver = config.solver.riemann_solver;
     const auto& scheme = config.solver.solver;
-    if (config.initial.profile == "smooth" && (scheme == "none" || config.solver.cross() || config.solver.scalar()))
-        throw std::runtime_error("smooth доступен для эйлеровых схем газовой динамики");
     if (scheme == "maccormack") {
         if (solver != "none" && !config.solver.scalar())
             throw std::runtime_error("Для maccormack задайте method.solver: none, linear или hopf");
@@ -259,9 +273,6 @@ void check_config(const Config& config) {
             throw std::runtime_error("Вязкость по давлению применяется только к газу");
         if (!std::isfinite(config.solver.speed) || !std::isfinite(config.solver.kappa) || config.solver.kappa < 0)
             throw std::runtime_error("Проверь method.speed и method.kappa");
-        const auto& profile = config.initial.profile;
-        if (!profile.empty() && profile != "lin_sine" && profile != "combined" && profile != "hopf" && profile != "smooth")
-            throw std::runtime_error("Неизвестный initial.profile");
     } else if (config.solver.linear()) {
         if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))
             throw std::runtime_error("Проверь схему переноса и method.speed");
@@ -322,8 +333,8 @@ Config DataManager::read_config(const std::string& config_path) {
         return config;
     }
     if (!config.solver.scalar()) config.gas = read_gas(root["gas"]);
-    config.initial = read_initial(root["initial"], config.solver.scalar());
-    config.domain = read_domain(root["domain"], !config.initial.profile.empty());
+    config.initial = read_initial(root["initial"], config.solver);
+    config.domain = read_domain(root["domain"], config.initial.profile.empty());
     config.grid = read_grid(root["grid"]);
     config.boundary = read_boundary(root["boundary"], config.solver.scalar());
     config.output = read_output(root["output"]);

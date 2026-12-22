@@ -15,6 +15,7 @@ public:
     explicit Rk3Solver(Config input, FaceReconstruction reconstruct);
 
 protected:
+    double stable_dt() const override;
     void update_grid(double dt) override;
     void compute_fluxes(double dt) override;
 
