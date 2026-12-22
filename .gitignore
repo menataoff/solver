@@ -7,3 +7,5 @@ a_old/
 __pycache__/
 !/results/compare/*.csv
 !/results/hw/*/*.csv
+zachet/
+for_zachet/

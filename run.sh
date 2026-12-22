@@ -13,8 +13,24 @@ prepare_python() {
 }
 
 compile() {
-    cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-    cmake --build "$build" --parallel "${JOBS:-4}" --target "$@"
+    local target sources
+    # запоминаем состав и время изменения исходников после успешной сборки
+    sources=$(find CMakeLists.txt src include scripts tests \
+        \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name CMakeLists.txt \) \
+        -printf '%T@ %p\n' | sort)
+
+    if [[ ! -f "$build/Makefile" && ! -f "$build/build.ninja" ]]; then
+        cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+    fi
+
+    for target in "$@"; do
+        local stamp="$build/$target.sources"
+        if [[ -x "$build/$target" && -f "$stamp" && "$(<"$stamp")" == "$sources" ]]; then
+            continue
+        fi
+        cmake --build "$build" --parallel "${JOBS:-4}" --target "$target"
+        echo "$sources" > "$stamp"
+    done
 }
 
 calculate() {
@@ -36,10 +52,10 @@ case "${1:-all}" in
     reports) process ;;
     test) compile solver; (cd "$build" && ctest --output-on-failure) ;;
     *.yaml|*.yml) compile solver; exec "$build/solver" "$1" ;;
-    scripts/*.cpp)
+    scripts/*.cpp|tests/*.cpp)
         target="run_$(basename "$1" .cpp)"
         compile "$target"
         exec "$build/$target" "${@:2}" ;;
     *.py) prepare_python; exec .venv/bin/python "$@" ;;
-    *) echo "Использование: ./run.sh [all|calculate|reports|test|путь.yaml|scripts/файл.cpp|файл.py]" >&2; exit 2 ;;
+    *) echo "Использование: ./run.sh [all|calculate|reports|test|путь.yaml|scripts/файл.cpp|tests/файл.cpp|файл.py]" >&2; exit 2 ;;
 esac

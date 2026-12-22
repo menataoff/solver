@@ -14,11 +14,12 @@ protected:
 private:
     ConservativeState2D update_node(const Grid2D& layer, std::size_t i, std::size_t j,
                                     double dt, bool forward) const;
+    void rk3_stage(const Grid2D& layer, Grid2D& result, double dt, double weight) const;
     void predictor(double dt);
     void corrector(double dt);
 
     // на стенках задаём скорость, а плотность считаем из уравнения неразрывности
-    void apply_boundary(const Grid2D& layer, Grid2D& result, double dt, bool corrector) const;
+    void apply_boundary(const Grid2D& layer, Grid2D& result, double dt, double weight) const;
 
     PrimitiveState2D node_solution(std::size_t i, std::size_t j) const override;
     double c; // скорость звука при постоянной температуре

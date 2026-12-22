@@ -1,8 +1,10 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
-from matplotlib.animation import FuncAnimation
+from matplotlib.animation import FuncAnimation, PillowWriter
+from matplotlib.colors import PowerNorm
 
 
 class Visualiser:
@@ -152,3 +154,41 @@ class Visualiser:
             plt.show()
         plt.close(fig)
         return path
+
+    def visualise_cavity(self, profile, fps=4):
+        path = Path(profile)
+        def time(file):
+            return float(file.stem.split("_t_")[-1])
+
+        files = sorted(path.parent.glob(path.stem + "_t_*.csv"), key=time)
+        if not files:
+            raise FileNotFoundError(f"Нет временных слоёв для {path}")
+
+        first = pd.read_csv(files[0])
+        x, y = np.unique(first.x), np.unique(first.y)
+        fig, ax = plt.subplots(figsize=(7, 6), layout="constrained")
+        ax.set(xlabel="x", ylabel="y", aspect="equal")
+        fig.suptitle("Каверна с движущейся крышкой", fontsize=16)
+        # общая шкала для всех слоёв, чтобы видеть движение и при малых скоростях
+        norm = PowerNorm(0.5, vmin=0, vmax=max(abs(first.u).max(), 1e-10))
+        field = ax.pcolormesh(x, y, np.zeros((len(y), len(x))), cmap="magma", norm=norm)
+        fig.colorbar(field, ax=ax, label="Модуль скорости")
+        step = max(1, len(x) // 19)
+        grid = np.s_[::step, ::step]
+        X, Y = np.meshgrid(x, y)
+        arrows = ax.quiver(X[grid], Y[grid], X[grid], Y[grid], color="white",
+                           pivot="mid", scale=24, width=0.003, minlength=0)
+
+        writer = PillowWriter(fps=fps)
+        with writer.saving(fig, str(path.with_suffix(".gif")), dpi=110):
+            for file in files:
+                data = pd.read_csv(file).sort_values(["y", "x"])
+                u, v = data[["u", "v"]].to_numpy().T.reshape(2, len(y), len(x))
+                speed = np.hypot(u, v)
+                field.set_array(speed.ravel())
+                scale = np.maximum(speed, 0.02 * norm.vmax)
+                arrows.set_UVC((u / scale)[grid], (v / scale)[grid])
+                ax.set_title(f"t = {time(file):.3f}")
+                writer.grab_frame()
+        plt.close(fig)
+        return path.with_suffix(".gif")

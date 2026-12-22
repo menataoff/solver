@@ -226,16 +226,30 @@ print("Крест: Сод, баланс полной энергии на сте�
 
 cavity = Path("examples/cavity.yaml").read_text().replace("destination: file", "destination: console")
 cavity = cavity.replace("nx: 129, ny: 129", "nx: 17, ny: 13").replace("sample_time: 1.0", "sample_time: 0.1")
-rows = run(cavity)
-assert len(rows) == 17 * 13
-for x, y, rho, u, v, p in rows:
-    assert rho > 0 and math.isfinite(rho + u + v + p) and math.isclose(p, 400 * rho)
-    if x in (0, 1) or y == 0:
-        assert u == v == 0
-    elif y == 1:
-        assert u == 1 and v == 0
-assert rows[11 * 17 + 8][3] > 0
-print("Каверна: прилипание, изотерма и перенос импульса от крышки")
+def check_cavity(rows):
+    assert len(rows) == 17 * 13
+    for x, y, rho, u, v, p in rows:
+        assert rho > 0 and math.isfinite(rho + u + v + p) and math.isclose(p, 400 * rho)
+        if x in (0, 1) or y == 0:
+            assert u == v == 0
+        elif y == 1:
+            assert u == 1 and v == 0
+    assert rows[11 * 17 + 8][3] > 0
+
+check_cavity(run(cavity))
+rk3 = cavity.replace("scheme: maccormack_2d", "scheme: maccormack_2d, integrator: rk3")
+rk3_rows = run(rk3)
+check_cavity(rk3_rows)
+
+# при той же сетке уменьшаем только шаг по времени
+velocities = []
+for cfl in (0.4, 0.2, 0.1, 0.05):
+    layer = run(rk3.replace("cfl: 0.4", f"cfl: {cfl}"))
+    velocities.append([row[3] for row in layer])
+errors = [math.dist(a, b) for a, b in zip(velocities, velocities[1:])]
+order = math.log2(errors[-2] / errors[-1])
+assert 2.8 < order < 3.2, order
+print(f"Каверна, порядок RK3 по времени {order:.3f}")
 
 # точное решение Хопфа до разрыва находим вдоль характеристики x - qt
 def hopf_exact(x):
@@ -292,6 +306,7 @@ output: {{destination: console, mode: profile, sample_time: {time}}}
 assert modular("sod", "scheme: godunov, solver: exact", "cells: 100, cfl: 0.5", 0.25) == run(gas)
 assert modular("sod", "scheme: cross", "cfl: 0.5", 0.2) == run(cross)
 assert modular("cavity", "scheme: maccormack_2d", "nx: 17, ny: 13", 0.1) == run(cavity)
+assert modular("cavity", "scheme: maccormack_2d, integrator: rk3", "nx: 17, ny: 13", 0.1) == rk3_rows
 assert modular("hopf", "scheme: maccormack", "cells: 160", 0.4) == run(
     Path("examples/maccormack_hopf.yaml").read_text())
 

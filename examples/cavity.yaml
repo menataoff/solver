@@ -1,4 +1,5 @@
 method: {solver: none, scheme: maccormack_2d}
+# для трёх стадий добавьте в method поле integrator: rk3
 domain: {length_x: 1, length_y: 1}
 grid: {nx: 129, ny: 129, cfl: 0.4}
 

@@ -54,7 +54,7 @@ target_link_libraries(solver_core PUBLIC yaml-cpp::yaml-cpp)
 add_executable(solver src/main.cpp)
 target_link_libraries(solver PRIVATE solver_core)
 
-file(GLOB scripts CONFIGURE_DEPENDS scripts/*.cpp)
+file(GLOB scripts CONFIGURE_DEPENDS scripts/*.cpp tests/*.cpp)
 foreach(script IN LISTS scripts)
     get_filename_component(name "${script}" NAME_WE)
     add_executable(run_${name} EXCLUDE_FROM_ALL "${script}")

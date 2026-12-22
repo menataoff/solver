@@ -33,7 +33,7 @@ def run(path):
     print("Папка запуска:", folder, flush=True)
 
     # Сохраняем исходник как есть. Изменяем вывод только в копии для запуска.
-    shutil.copyfile(path, folder / "original.yaml")
+    shutil.copyfile(path, folder / "original.yaml")~
     out = cfg.setdefault("output", {})
     if out.get("mode") == "point":
         print("Для графика будет рассчитан полный профиль вместо одной точки.")

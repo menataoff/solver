@@ -19,7 +19,7 @@ void check_keys(const YAML::Node& node, const std::string& section, const std::s
                   "model","tasks","schemes","solvers"}},
         {"task", {"model","gas","domain","initial","boundary","grid","output","cavity"}},
         {"problem", {"test","model"}},
-        {"method", {"scheme","solver","speed","wave_speeds","max_iterations_pressure","epsilon_pressure",
+        {"method", {"scheme","solver","integrator","speed","wave_speeds","max_iterations_pressure","epsilon_pressure",
                     "reconstruction","time_step","reconstruction_variables","semenov_start","energy",
                     "nu1","nu2","kappa","alternate"}},
         {"gas", {"gamma","g_x","g_y"}},
@@ -235,6 +235,13 @@ SolverConfig read_method(const YAML::Node& method, const ProblemConfig& problem)
     SolverConfig config;
     config.riemann_solver = method["solver"].as<std::string>();
     config.solver = method["scheme"].as<std::string>();
+
+    if (method["integrator"]) {
+        const auto integrator = method["integrator"].as<std::string>();
+        if (config.solver != "maccormack_2d" || (integrator != "maccormack" && integrator != "rk3"))
+            throw input_error(method["integrator"], "method.integrator для maccormack_2d принимает maccormack или rk3");
+        config.use_rk3 = integrator == "rk3";
+    }
 
     if (method["wave_speeds"]) {
 

@@ -82,6 +82,7 @@ struct SolverConfig {
     double speed = 0;
     double kappa = 1.0;
     bool alternate = false;
+    bool use_rk3 = false;
 
     CrossEnergy energy = CrossEnergy::Internal;
     double nu1 = 0.2;

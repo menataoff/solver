@@ -37,6 +37,13 @@ double MacCormackSolver2D::stable_dt() const {
 }
 
 void MacCormackSolver2D::update_grid(double dt) {
+    if (config.solver.use_rk3) {
+        rk3_stage(grid, predicted, dt, 0);
+        rk3_stage(predicted, next, dt, 0.75);
+        rk3_stage(next, predicted, dt, 1.0 / 3);
+        std::swap(predicted, next);
+        return;
+    }
     predictor(dt);
     corrector(dt);
 }
@@ -58,6 +65,29 @@ ConservativeState2D MacCormackSolver2D::update_node(const Grid2D& layer, std::si
     return balance(layer.node(i, j), left, right, bottom, top, dt, grid.dx(), grid.dy(), source);
 }
 
+void MacCormackSolver2D::rk3_stage(const Grid2D& layer, Grid2D& result, double dt, double weight) const {
+    for (std::size_t j = 1; j + 1 < grid.size_y(); ++j) {
+        for (std::size_t i = 1; i + 1 < grid.size_x(); ++i) {
+            // усредняем прямую и обратную разности на одном слое, отсюда 2dx и 2dy
+            const auto left = isothermal_flux_x(to_isothermal(layer.node(i - 1, j), c));
+            const auto right = isothermal_flux_x(to_isothermal(layer.node(i + 1, j), c));
+            const auto bottom = isothermal_flux_y(to_isothermal(layer.node(i, j - 1), c));
+            const auto top = isothermal_flux_y(to_isothermal(layer.node(i, j + 1), c));
+            const auto source = isothermal_sources(layer, i, j);
+            auto state = balance(layer.node(i, j), left, right, bottom, top, dt, 2 * grid.dx(), 2 * grid.dy(), source);
+
+            // weight — доля исходного слоя в смеси на этой стадии
+            const auto& old = grid.node(i, j);
+            state.density = weight * old.density + (1 - weight) * state.density;
+            state.momentum_x = weight * old.momentum_x + (1 - weight) * state.momentum_x;
+            state.momentum_y = weight * old.momentum_y + (1 - weight) * state.momentum_y;
+            if (state.density <= 0 || !is_valid_state(to_isothermal(state, c))) throw RetryStep{};
+            result.node(i, j) = state;
+        }
+    }
+    apply_boundary(layer, result, dt, weight);
+}
+
 void MacCormackSolver2D::predictor(double dt) {
     // на каждом новом шаге меняем направление разностей чтобы устранит ассиметриюю
     const bool forward = step % 2 == 0;
@@ -68,7 +98,7 @@ void MacCormackSolver2D::predictor(double dt) {
             predicted.node(i, j) = state;
         }
     }
-    apply_boundary(grid, predicted, dt, false);
+    apply_boundary(grid, predicted, dt, 0);
 }
 
 void MacCormackSolver2D::corrector(double dt) {
@@ -88,17 +118,17 @@ void MacCormackSolver2D::corrector(double dt) {
             next.node(i, j) = state;
         }
     }
-    apply_boundary(predicted, next, dt, true);
+    apply_boundary(predicted, next, dt, 0.5);
 }
 
-void MacCormackSolver2D::apply_boundary(const Grid2D& layer, Grid2D& result, double dt, bool corrector) const {
+void MacCormackSolver2D::apply_boundary(const Grid2D& layer, Grid2D& result, double dt, double weight) const {
     const auto right = grid.size_x() - 1;
     const auto top = grid.size_y() - 1;
     const double u = config.cavity.lid_velocity;
 
     auto wall = [&](std::size_t i, std::size_t j, double divergence, double velocity) {
         double rho = layer.node(i, j).density - dt * divergence;
-        if (corrector) rho = 0.5 * (grid.node(i, j).density + rho);
+        if (weight > 0) rho = weight * grid.node(i, j).density + (1 - weight) * rho;
         if (!std::isfinite(rho) || rho <= 0) throw RetryStep{};
         result.node(i, j) = {rho, rho * velocity, 0, 0};
     };
