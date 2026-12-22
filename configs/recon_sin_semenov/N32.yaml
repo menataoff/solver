@@ -1,2 +1,0 @@
-grid: {cells: 32}
-output: {file: results/recon_sin_semenov/N32.csv}

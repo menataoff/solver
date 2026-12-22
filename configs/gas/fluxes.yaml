@@ -1,0 +1,6 @@
+- tests: [sod, toro1, toro2, toro3, toro4, toro5]
+  methods: [godunov]
+  cells: [100]
+  flux: [exact, roe, osher, hll]
+  cfl: [0.4]
+# Пятый поток HLLC уже есть в euler.yaml

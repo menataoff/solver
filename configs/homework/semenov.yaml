@@ -1,0 +1,6 @@
+- tests: [recon_sin]
+  cells: [32, 64, 128, 256]
+- tests: [combined]
+  methods: [lin_godunov, lin_minmod, lin_vanleer, semenov_s0, semenov_mm, semenov_vl, semenov_sim]
+  cells: [100, 400]
+  cfl: [0.5]

@@ -1,0 +1,11 @@
+- tests: [sod, toro3]
+  methods: [cross_q0, cross_q1, cross_q2, cross_q12]
+  cells: [200]
+  energy: [weighted, internal, total]
+  cfl: [0.5]
+- tests: [sod]
+  methods: [cross_q12]
+  cells: [200]
+  energy: [weighted, internal, total]
+  cfl: [0.5]
+  variant: walls
