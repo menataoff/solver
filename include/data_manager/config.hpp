@@ -68,6 +68,8 @@ struct SolverConfig {
     ReconstructionVariables reconstruction_variables = ReconstructionVariables::Characteristic;
     reconstruction::SemenovStart semenov_start = reconstruction::SemenovStart::Minmod;
     double speed = 0;
+    double kappa = 1.0;
+    bool alternate = false;
 
     CrossEnergy energy = CrossEnergy::Internal;
     double nu1 = 0.2;
@@ -79,6 +81,7 @@ struct SolverConfig {
         return solver == "cross";
     } //убрать это задаем вязкость просто двумя числами это вполне однозначно
     bool linear() const { return riemann_solver == "linear"; }
+    bool scalar() const { return linear() || riemann_solver == "hopf"; }
     bool semenov() const {
         return reconstruction == "semenov_sequential" || reconstruction == "semenov_simultaneous";
     }

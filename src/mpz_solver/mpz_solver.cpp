@@ -1,3 +1,4 @@
+#include "solvers/maccormack.hpp"
 #include "mpz_solver/mpz_solver.hpp"
 #include "solvers/maccormack_2d.hpp"
 #include "solvers/linear.hpp"
@@ -49,7 +50,8 @@ void MPZSolver::solve(const std::string& config_path) {
     env = config.gas;
 
     const auto& scheme = config.solver.solver;
-    if (config.solver.linear()) LinearSolver(std::move(config)).solve();
+    if (scheme == "maccormack") MacCormackSolver(std::move(config)).solve();
+    else if (config.solver.linear()) LinearSolver(std::move(config)).solve();
     else if (config.solver.cross()) CrossSolver(std::move(config)).solve();
     else if (scheme == "godunov") GodunovSolver(std::move(config)).solve();
     else if (scheme == "kolgan") KolganSolver(std::move(config)).solve();

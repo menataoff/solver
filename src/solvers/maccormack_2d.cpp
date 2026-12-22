@@ -35,7 +35,6 @@ double MacCormackSolver2D::stable_dt() const {
     return config.grid.cfl / ((1 + 2 / re) * rate);
 }
 
-// CHECK: MACCORMACK_STEP
 void MacCormackSolver2D::update_grid(double dt) {
     predictor(dt);
     corrector(dt);

@@ -45,6 +45,11 @@ SolverConfig read_method(const YAML::Node& method) {
         throw std::runtime_error("Для method.wave_speeds доступны davis, einfeldt и toro");
     }
 
+    if (config.solver == "maccormack") {
+        if (config.scalar()) config.kappa = 0;
+        if (method["alternate"]) config.alternate = method["alternate"].as<bool>();
+        if (method["kappa"]) config.kappa = method["kappa"].as<double>();
+    }
     if (config.cross()) read_cross(method, config);
     if (config.linear()) config.speed = method["speed"].as<double>();
     if (method["max_iterations_pressure"])
@@ -79,12 +84,12 @@ SolverConfig read_method(const YAML::Node& method) {
     return config;
 }
 
-DomainConfig read_domain(const YAML::Node& domain) {
-    return {
-        domain["x_min"].as<double>(),
-        domain["x_max"].as<double>(),
-        domain["discontinuity"].as<double>()
-    };
+DomainConfig read_domain(const YAML::Node& domain, bool profile) {
+    const double left = domain["x_min"].as<double>();
+    const double right = domain["x_max"].as<double>();
+    const double x0 = profile && !domain["discontinuity"] ? (left + right) / 2
+                                                         : domain["discontinuity"].as<double>();
+    return {left, right, x0};
 }
 
 PrimitiveState read_state(const YAML::Node& state, bool linear) {
@@ -226,7 +231,7 @@ void check_config(const Config& config) {
     const auto& output = config.output;
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
         throw std::runtime_error("gas.gamma должен быть больше 1");
-    if (!config.solver.linear() && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
+    if (!config.solver.scalar() && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
         throw std::runtime_error("Проверь начальные состояния газа");
     if (config.solver.max_iterations_pressure == 0 || !(config.solver.epsilon_pressure > 0))
         throw std::runtime_error("Проверь параметры метода Ньютона");
@@ -241,7 +246,17 @@ void check_config(const Config& config) {
 
     const auto& solver = config.solver.riemann_solver;
     const auto& scheme = config.solver.solver;
-    if (config.solver.linear()) {
+    if (scheme == "maccormack") {
+        if (solver != "none" && !config.solver.scalar())
+            throw std::runtime_error("Для maccormack задайте method.solver: none, linear или hopf");
+        if (config.solver.scalar() && config.solver.kappa != 0)
+            throw std::runtime_error("Вязкость по давлению применяется только к газу");
+        if (!std::isfinite(config.solver.speed) || !std::isfinite(config.solver.kappa) || config.solver.kappa < 0)
+            throw std::runtime_error("Проверь method.speed и method.kappa");
+        const auto& profile = config.initial.profile;
+        if (!profile.empty() && profile != "lin_sine" && profile != "combined" && profile != "hopf")
+            throw std::runtime_error("Неизвестный initial.profile");
+    } else if (config.solver.linear()) {
         if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))
             throw std::runtime_error("Проверь схему переноса и method.speed");
         if (needs_second_layer(scheme) && config.grid.ghost_layers < 2)
@@ -300,11 +315,11 @@ Config DataManager::read_config(const std::string& config_path) {
         check_cavity(config);
         return config;
     }
-    if (!config.solver.linear()) config.gas = read_gas(root["gas"]);
-    config.domain = read_domain(root["domain"]);
-    config.initial = read_initial(root["initial"], config.solver.linear());
+    if (!config.solver.scalar()) config.gas = read_gas(root["gas"]);
+    config.initial = read_initial(root["initial"], config.solver.scalar());
+    config.domain = read_domain(root["domain"], !config.initial.profile.empty());
     config.grid = read_grid(root["grid"]);
-    config.boundary = read_boundary(root["boundary"], config.solver.linear());
+    config.boundary = read_boundary(root["boundary"], config.solver.scalar());
     config.output = read_output(root["output"]);
     check_config(config);
     return config;

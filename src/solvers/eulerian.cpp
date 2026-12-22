@@ -24,7 +24,7 @@ EulerianSolver::EulerianSolver(Config input)
     if (grid.ghost_layers() == 0 || grid.ghost_layers() > grid.size())
         throw std::invalid_argument("Число слоёв фиктивных ячеек должно быть от 1 до числа ячеек");
 
-    if (config.solver.linear() && !config.initial.profile.empty()) {
+    if (config.solver.scalar() && !config.initial.profile.empty()) {
 
         for (std::size_t i = 0; i < grid.size(); ++i) {
 
@@ -56,7 +56,7 @@ EulerianSolver::EulerianSolver(Config input)
 }
 
 ConservativeState EulerianSolver::cell_state(PrimitiveState state) const {
-    if (config.solver.linear()) return {state.density, 0, 0};
+    if (config.solver.scalar()) return {state.density, 0, 0};
     return to_conservative(state);
 }
 
@@ -78,7 +78,7 @@ void EulerianSolver::apply_boundary() {
                     ghost.c_state.momentum = -ghost.c_state.momentum;
                     break;
                 case BoundaryType::Fixed:
-                    if (!config.solver.linear() && !is_valid_state(boundary.state))
+                    if (!config.solver.scalar() && !is_valid_state(boundary.state))
                         throw std::invalid_argument("Некорректное фиксированное состояние на границе");
                     ghost.c_state = cell_state(boundary.state);
                     break;
@@ -100,6 +100,6 @@ double EulerianSolver::face(std::size_t index) const {
 
 PrimitiveState EulerianSolver::cell_solution(std::size_t index) const {
     const auto& state = grid.cell(index).c_state;
-    if (config.solver.linear()) return {state.density, 0, 0};
+    if (config.solver.scalar()) return {state.density, 0, 0};
     return to_primitive(state);
 }

@@ -184,3 +184,39 @@ for x, y, rho, u, v, p in rows:
         assert u == 1 and v == 0
 assert rows[11 * 17 + 8][3] > 0
 print("Каверна: прилипание, изотерма и перенос импульса от крышки")
+
+# точное решение Хопфа до разрыва находим вдоль характеристики x - qt
+def hopf_exact(x):
+    q = 0.5
+    for _ in range(10):
+        angle = 2 * math.pi * (x - 0.4 * q)
+        q -= (q - 0.5 - 0.25 * math.sin(angle)) / (1 + 0.2 * math.pi * math.cos(angle))
+    return q
+
+
+for equation, exact, order in (("linear", lambda x: math.sin(2 * math.pi * x), 1.9),
+                               ("hopf", hopf_exact, 1.85)):
+    case = Path(f"examples/maccormack_{equation}.yaml").read_text()
+    errors = []
+    for n in (80, 160, 320):
+        rows = run(case.replace("cells: 160", f"cells: {n}"))
+        assert len(rows) == n
+        assert abs(sum(q for x, q in rows) / n - (0.5 if equation == "hopf" else 0)) < 1e-12
+        errors.append(sum(abs(q - sum(exact(x + j/(5*n)) for j in range(-2, 3))/5)
+                          for x, q in rows) / n)
+    assert math.log2(errors[-2]/errors[-1]) >= order, errors
+    if equation == "linear":
+        assert errors[1] <= 5.6e-4
+
+mc = Path("examples/maccormack.yaml").read_text()
+reference = run(mc.replace("scheme: maccormack, solver: none, kappa: 1, alternate: false",
+                           "scheme: none, solver: exact").replace("mode: profile", "mode: profile, points: 2001"))
+for kappa in (0, 1):
+    rows = run(mc.replace("kappa: 1", f"kappa: {kappa}"))
+    assert len(rows) == 200 and all(r > 0 and p > 0 for x, r, u, p in rows)
+    error = sum(abs(row[1] - sum(reference[10*i+j][1] for j in range(1, 10, 2))/5)
+                for i, row in enumerate(rows)) / 200
+    assert (error <= 0.0065 if kappa else error >= 0.02), error
+alternating = run(mc.replace("alternate: false", "alternate: true"))
+assert alternating != rows and all(r > 0 and p > 0 for x, r, u, p in alternating)
+print("Мак-Кормак: перенос, Хопф, Сод с вязкостью и без, чередование разностей")

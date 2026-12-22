@@ -23,6 +23,7 @@ add_executable(solver
     src/grid/lagrange_grid.cpp
     src/solvers/solver.cpp
     src/solvers/solver_2d.cpp
+    src/solvers/maccormack.cpp
     src/solvers/maccormack_2d.cpp
     src/solvers/eulerian.cpp
     src/solvers/lagrange.cpp

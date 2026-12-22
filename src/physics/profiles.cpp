@@ -6,6 +6,9 @@ static const double pi = std::acos(-1.0);
 
 double linear_profile(double x, const std::string& profile) {
 
+    if (profile == "hopf")
+        return 0.5 + 0.25 * std::sin(2.0 * pi * x);
+
     if (profile == "lin_sine")
         return std::sin(2.0 * pi * x);
 

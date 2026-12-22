@@ -16,7 +16,7 @@ Solver::Solver(Config input) : config(std::move(input)) {
             || !std::isfinite(domain.x_min) || !std::isfinite(domain.x_max))
         throw std::invalid_argument("Некорректные параметры сетки");
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1
-            || (!config.solver.linear() && (!is_valid_state(config.initial.left)
+            || (!config.solver.scalar() && (!is_valid_state(config.initial.left)
                 || !is_valid_state(config.initial.right)))
             || !(config.domain.x_min < config.domain.discontinuity
                  && config.domain.discontinuity < config.domain.x_max))
@@ -41,7 +41,7 @@ std::vector<SolutionPoint> Solver::get_solution() const {
         double x_left = face(i);
         double x_right = face(i + 1);
 
-        points.push_back({x, cell_solution(i), config.solver.linear(), x_left, x_right});
+        points.push_back({x, cell_solution(i), config.solver.scalar(), x_left, x_right});
     };
     if (config.output.mode == "point") {
         const double x = config.output.sample_x;
