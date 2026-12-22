@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <chrono>
 #include <cstddef>
 #include <iomanip>
 #include <limits>
@@ -68,6 +69,16 @@ void Rk3Solver::reconstruct_faces(std::ostream* diagnostics) {
         ? std::array<const char*, 3>{"w1", "w2", "w3"}
         : std::array<const char*, 3>{"rho", "momentum", "energy"};
 
+    // подробный замер только в отдельном прогоне, без записи диагностики граней
+    using Clock = std::chrono::steady_clock;
+    const bool timing = config.output.timing && !diagnostics;
+    auto last = Clock::time_point{};
+    auto measure = [&](double& seconds) {
+        const auto now = Clock::now();
+        seconds += std::chrono::duration<double>(now - last).count();
+        last = now;
+    };
+
     const auto reconstruct_state = [&](std::size_t center, std::size_t face,
                                        reconstruction::CellFace side,
                                        const std::optional<RoeBasis>& basis) {
@@ -81,6 +92,7 @@ void Rk3Solver::reconstruct_faces(std::ostream* diagnostics) {
             }
         }
 
+        if (timing) measure(stats.char_s);
         std::array<double, 3> face_components{};
         for (std::size_t component = 0; component < face_components.size(); ++component) {
             std::array<double, 3> weights{};
@@ -98,8 +110,10 @@ void Rk3Solver::reconstruct_faces(std::ostream* diagnostics) {
             }
         }
 
+        if (timing) measure(stats.recon_s);
         const auto face_state = basis ? basis->from_characteristic(face_components)
             : ConservativeState{face_components[0], face_components[1], face_components[2]};
+        if (timing) measure(stats.char_s);
         const auto& average = averages[center];
         const auto scale_from_average = [&](double theta) {
             const double average_weight = 1.0 - theta;
@@ -134,6 +148,7 @@ void Rk3Solver::reconstruct_faces(std::ostream* diagnostics) {
         // Физическая ячейка i находится в averages[i + 2].
         const std::size_t left_center = face == 0 && periodic ? cell_count + 1 : face + 1;
         const std::size_t right_center = face + 2;
+        if (timing) last = Clock::now();
         std::optional<RoeBasis> basis;
         if (characteristic) {
             basis = make_roe_basis(to_primitive(averages[left_center]),
@@ -143,6 +158,7 @@ void Rk3Solver::reconstruct_faces(std::ostream* diagnostics) {
         auto left = face > 0 || periodic
             ? reconstruct_state(left_center, face, CellFace::Right, basis)
             : to_primitive(averages[left_center]);
+        if (timing) last = Clock::now();
         auto right = face < cell_count
             ? reconstruct_state(right_center, face, CellFace::Left, basis)
             : to_primitive(averages[right_center]);
@@ -156,7 +172,9 @@ void Rk3Solver::reconstruct_faces(std::ostream* diagnostics) {
             right = left;
             right.velocity = -right.velocity;
         }
+        if (timing) last = Clock::now();
         grid.flux(face) = riemann.compute_flux(left, right);
+        if (timing) measure(stats.flux_s);
     }
     if (periodic && !diagnostics) {
         // Грани 0 и cell_count представляют один периодический стык.

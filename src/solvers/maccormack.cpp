@@ -51,10 +51,10 @@ void MacCormackSolver::predictor(double dt) {
             throw std::runtime_error("Мак-Кормак: недопустимая плотность в предикторе");
 
         // давление на промежуточном слое может стать отрицательным ещё до поправки вязкости
-        if (!warned_pressure && to_primitive(state).pressure < 0) {
+        if (!stats.negative_predictor && to_primitive(state).pressure < 0) {
             std::clog << "Мак-Кормак: отрицательное давление в предикторе, t=" << current_time()
                       << ", ячейка " << i << ", p*=" << to_primitive(state).pressure << '\n';
-            warned_pressure = true;
+            stats.negative_predictor = true;
         }
     }
 }

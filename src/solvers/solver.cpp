@@ -72,6 +72,11 @@ void Solver::save_results() {
         std::cout << "# t=" << std::setprecision(17) << time << '\n';
 
     data_manager.write_output(config.output, points);
+    const auto& output = config.output;
+    if (!output.tables.empty()) {
+        data_manager.append_solution(output.tables, output.run_id, points);
+        data_manager.append_stats(output.tables, output.run_id, config, stats, semenov_passes);
+    }
 }
 
 void Solver::solve() {
@@ -83,30 +88,18 @@ void Solver::solve() {
 
     stats = {};
 
-    bool linear = config.problem.linear();
-
-    bool periodic = config.boundary.left.type == BoundaryType::Periodic;
-
-    std::vector<double> q;
-
-    if (linear)
-        q.resize(config.grid.cells);
+    const bool linear = config.problem.linear();
+    const bool periodic = config.boundary.left.type == BoundaryType::Periodic;
+    std::vector<double> q(linear ? config.grid.cells : 0);
 
     apply_boundary();
 
     while (true) {
-
-
         if (linear) {
-
-        for (std::size_t i = 0; i < q.size(); i++)
-            q[i] = cell_solution(i).density;
-
-        double tv = total_variation(q, periodic);
-
-        update_tv(stats, tv);
+            for (std::size_t i = 0; i < q.size(); ++i)
+                q[i] = cell_solution(i).density;
+            update_tv(stats, total_variation(q, periodic));
         }
-
 
         if (time >= end_time) break;
 

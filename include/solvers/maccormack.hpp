@@ -18,5 +18,4 @@ private:
     void apply_viscosity(const Grid& old);
 
     bool forward = true;
-    bool warned_pressure = false;
 };

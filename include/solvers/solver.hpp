@@ -18,6 +18,7 @@ protected:
     double current_time() const;
 
     Config config;
+    Statistics stats;
     reconstruction::SemenovPasses semenov_passes;
 
 private:
@@ -30,6 +31,5 @@ private:
     void advance(double dt);
 
     DataManager data_manager;
-    Statistics stats;
     double time = 0.0;
 };

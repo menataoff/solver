@@ -59,6 +59,9 @@ struct OutputConfig {
     std::size_t points = 1001; // Число точек вывода не зависит от числа ячеек.
     std::size_t save_every = 1;
     std::string reconstruction_file;
+    std::string tables;
+    int run_id = 0;
+    bool timing = false;
 };
 
 enum class CrossEnergy { Internal, Total, Weighted };

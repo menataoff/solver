@@ -307,3 +307,20 @@ initial: {left: {u: 0.3}}
 boundary: {left: {type: wall}}
 """) == run(wall)
 print("Модульный YAML: газ, крест, перенос, Хопф, каверна и переопределение НУ и ГУ")
+
+with tempfile.TemporaryDirectory() as folder:
+    output = Path(folder)
+    for index, case in enumerate((gas, linear), 1):
+        content = case.replace("destination: console", f"tables: {json.dumps(folder)}, run_id: {index}, destination: console")
+        if "destination: file" in case or "destination: console\n" in case:
+            content = case.replace("  destination: console", f"  tables: {json.dumps(folder)}\n  run_id: {index}\n  destination: console")
+        assert run(content) == run(case)
+    with (output / "stats.csv").open() as stream:
+        stats = list(csv.DictReader(stream))
+    with (output / "solutions.csv").open() as stream:
+        points = list(csv.DictReader(stream))
+    assert [row["run_id"] for row in stats] == ["1", "2"]
+    assert all(int(row["steps"]) > 0 and float(row["cpu_s"]) > 0 for row in stats)
+    assert len(points) == 200 and points[0]["rho"] and points[-1]["q"]
+    assert all(float(row["x_left"]) < float(row["x"]) < float(row["x_right"]) for row in points)
+print("Общие таблицы решений и статистики")

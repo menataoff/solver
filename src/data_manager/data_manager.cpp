@@ -133,7 +133,7 @@ void DataManager::append_stats(const std::string& folder, int run_id,
 
     // заголовок таблицы
     if (new_file)
-        out << "run_id,scheme,flux,reconstruction,N,CFL,t_end,cpu_s,steps,TV_growth,passes_total,passes_max\n";
+        out << "run_id,scheme,flux,reconstruction,N,CFL,t_end,cpu_s,steps,TV_growth,passes_total,passes_max,negative_predictor,recon_s,char_s,flux_s\n";
 
     // определение решателя
     std::string flux = config.solver.riemann_solver;
@@ -164,7 +164,8 @@ void DataManager::append_stats(const std::string& folder, int run_id,
     else
         out << ",";
 
-    out << "\n";
+    out << ',' << stats.negative_predictor << ',' << stats.recon_s
+        << ',' << stats.char_s << ',' << stats.flux_s << '\n';
 
     out.close();
 

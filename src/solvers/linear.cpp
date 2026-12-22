@@ -3,6 +3,7 @@
 #include "schemes/linear_schemes.hpp"
 
 #include <cmath>
+#include <chrono>
 #include <cstddef>
 #include <vector>
 
@@ -38,11 +39,13 @@ void LinearSolver::update_grid(double dt) {
             averages.push_back(q(cell));
         }
         const auto start = config.solver.semenov_start;
+        const auto begin = std::chrono::steady_clock::now();
         if (config.solver.reconstruction == "semenov_simultaneous") {
             increments = reconstruction::semenov_simultaneous_increments(averages, periodic, start, &semenov_passes);
         } else {
             increments = reconstruction::semenov_sequential_increments(averages, periodic, start, &semenov_passes);
         }
+        stats.recon_s += std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
     }
 
     for (std::ptrdiff_t face = 0; face <= n; ++face) {

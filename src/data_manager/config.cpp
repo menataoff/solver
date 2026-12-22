@@ -351,6 +351,11 @@ OutputConfig read_output(const YAML::Node& output) {
     if (output["file"]) config.file = output["file"].as<std::string>();
     if (output["reconstruction_file"])
         config.reconstruction_file = output["reconstruction_file"].as<std::string>();
+    if (output["tables"]) {
+        config.tables = output["tables"].as<std::string>();
+        config.run_id = output["run_id"].as<int>();
+        config.timing = output["timing"].as<bool>(false);
+    }
     if (output["overwrite"]) config.overwrite = output["overwrite"].as<bool>();
     if (output["mode"]) config.mode = output["mode"].as<std::string>();
     if (output["points"]) config.points = output["points"].as<std::size_t>();
@@ -430,6 +435,8 @@ void check_config(const Config& config) {
 
     const auto& solver = config.solver.riemann_solver;
     const auto& scheme = config.solver.solver;
+    if (!output.tables.empty() && (scheme == "none" || output.mode != "profile"))
+        throw std::runtime_error("output.tables требует сеточный профиль");
     if (scheme == "maccormack") {
         if (solver != "none" && !config.problem.scalar())
             throw std::runtime_error("Для maccormack задайте method.solver: none, linear или hopf");
@@ -494,6 +501,7 @@ Config DataManager::read_config(const std::string& config_path) {
     if (!modular) apply_test(root, config.problem);
     config.solver = read_method(root["method"], config.problem);
     if (config.problem.model == "cavity") {
+        if (root["output"]["tables"]) throw std::runtime_error("output.tables доступен для одномерных сеток");
         read_cavity(root, config);
         config.output = read_output(root["output"]);
         if (root["output"]["save_every"])
