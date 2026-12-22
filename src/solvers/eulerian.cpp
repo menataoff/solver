@@ -24,22 +24,23 @@ EulerianSolver::EulerianSolver(Config input)
     if (grid.ghost_layers() == 0 || grid.ghost_layers() > grid.size())
         throw std::invalid_argument("Число слоёв фиктивных ячеек должно быть от 1 до числа ячеек");
 
-    if (config.solver.linear() && !config.initial.profile.empty()) {
-
+    const auto& profile = config.initial.profile;
+    if (!profile.empty()) {
+        const bool linear = config.solver.linear();
+        if (!linear && profile != "smooth")
+            throw std::invalid_argument("Неизвестный начальный профиль газа " + profile);
         for (std::size_t i = 0; i < grid.size(); ++i) {
-
-            double x_l = grid.face(i);
-            double x_r = grid.face(i + 1);
-
-            double q = linear_average(x_l, x_r, 0.0,
-                                    config.solver.speed,
-                                    config.initial.profile);
-
-            grid.cell(i).c_state = {q, 0.0, 0.0};
+            const double x_l = grid.left_face(i);
+            const double x_r = grid.right_face(i);
+            if (linear) {
+                const double q = linear_average(x_l, x_r, 0.0, config.solver.speed, profile);
+                grid.cell(i).c_state = {q, 0.0, 0.0};
+            } else {
+                grid.cell(i).c_state = to_conservative(smooth_wave_average(x_l, x_r));
+            }
         }
-
         return;
-    } // заполнение начальных данных для определнных профилей
+    }
 
     const auto left = cell_state(config.initial.left);
     const auto right = cell_state(config.initial.right);

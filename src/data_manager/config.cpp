@@ -79,12 +79,14 @@ SolverConfig read_method(const YAML::Node& method) {
     return config;
 }
 
-DomainConfig read_domain(const YAML::Node& domain) {
-    return {
-        domain["x_min"].as<double>(),
-        domain["x_max"].as<double>(),
-        domain["discontinuity"].as<double>()
-    };
+DomainConfig read_domain(const YAML::Node& domain, bool has_discontinuity) {
+    DomainConfig config{};
+    config.x_min = domain["x_min"].as<double>();
+    config.x_max = domain["x_max"].as<double>();
+    if (has_discontinuity) {
+        config.discontinuity = domain["discontinuity"].as<double>();
+    }
+    return config;
 }
 
 PrimitiveState read_state(const YAML::Node& state, bool linear) {
@@ -100,18 +102,21 @@ PrimitiveState read_state(const YAML::Node& state, bool linear) {
     };
 }
 
-InitialConfig read_initial(const YAML::Node& initial, bool linear) {
-
+InitialConfig read_initial(const YAML::Node& initial, const SolverConfig& solver) {
     InitialConfig config{};
-
-    if (linear && initial["profile"]) {
-        config.profile = initial["profile"].as<std::string>();
-    }
-    else {
-        config.left = read_state(initial["left"], linear);
-        config.right = read_state(initial["right"], linear);
+    if (!initial["profile"]) {
+        config.left = read_state(initial["left"], solver.linear());
+        config.right = read_state(initial["right"], solver.linear());
+        return config;
     }
 
+    config.profile = initial["profile"].as<std::string>();
+    if (solver.linear()) {
+        if (config.profile != "lin_sine" && config.profile != "combined")
+            throw std::runtime_error("Для переноса задайте initial.profile lin_sine или combined");
+    } else if (config.profile != "smooth" || solver.cross() || solver.solver == "none") {
+        throw std::runtime_error("Профиль smooth доступен для эйлеровых сеточных схем газа");
+    }
     return config;
 }
 BoundaryType read_boundary_type(const std::string& type) {
@@ -224,13 +229,17 @@ void check_cavity(const Config& config) {
 void check_config(const Config& config) {
     const auto& domain = config.domain;
     const auto& output = config.output;
+    const bool has_discontinuity = config.initial.profile.empty();
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
         throw std::runtime_error("gas.gamma должен быть больше 1");
-    if (!config.solver.linear() && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
+    if (has_discontinuity && !config.solver.linear()
+            && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
         throw std::runtime_error("Проверь начальные состояния газа");
     if (config.solver.max_iterations_pressure == 0 || !(config.solver.epsilon_pressure > 0))
         throw std::runtime_error("Проверь параметры метода Ньютона");
-    if (!(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
+    if (!std::isfinite(domain.x_min) || !std::isfinite(domain.x_max) || !(domain.x_min < domain.x_max))
+        throw std::runtime_error("Проверь границы domain.x_min и domain.x_max");
+    if (has_discontinuity && !(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
         throw std::runtime_error("Разрыв должен находиться внутри области");
     if (output.mode != "point" && output.mode != "profile")
         throw std::runtime_error("output.mode: point или profile");
@@ -301,8 +310,8 @@ Config DataManager::read_config(const std::string& config_path) {
         return config;
     }
     if (!config.solver.linear()) config.gas = read_gas(root["gas"]);
-    config.domain = read_domain(root["domain"]);
-    config.initial = read_initial(root["initial"], config.solver.linear());
+    config.initial = read_initial(root["initial"], config.solver);
+    config.domain = read_domain(root["domain"], config.initial.profile.empty());
     config.grid = read_grid(root["grid"]);
     config.boundary = read_boundary(root["boundary"], config.solver.linear());
     config.output = read_output(root["output"]);

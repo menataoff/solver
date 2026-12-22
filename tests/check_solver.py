@@ -75,6 +75,18 @@ with tempfile.TemporaryDirectory() as folder:
             assert rows != run(eno)
 print("ENO-3: консервативная реконструкция. ENO-3 и WENO-5: CSV на конечном времени")
 
+smooth = Path("examples/smooth.yaml").read_text()
+smooth_start = smooth.replace("cells: 80", "cells: 20").replace("sample_time: 1.0", "sample_time: 1e-12")
+rows = run(smooth_start)
+assert len(rows) == 20
+phase_width = math.pi / len(rows)
+amplitude = 0.2 * math.sin(phase_width) / phase_width
+for x, rho, u, p in rows:
+    expected_rho = 1.0 + amplitude * math.sin(2.0 * math.pi * (x - 1e-12))
+    assert math.isclose(rho, expected_rho, rel_tol=0.0, abs_tol=1e-10)
+    assert math.isclose(u, 1.0) and math.isclose(p, 1.0)
+print("Гладкая волна: точные средние начального профиля из YAML")
+
 for scheme in ("upwind", "lax_friedrichs", "lax_wendroff", "beam_warming",
                "tvd_minmod", "tvd_vanleer", "tvd_superbee", "tvd_mc"):
     config = linear.replace("tvd_minmod", scheme)
