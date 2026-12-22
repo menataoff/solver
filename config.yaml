@@ -7,11 +7,6 @@ method:
   scheme: godunov
   solver: hllc
 
-  # reconstruction: minmod
-  # reconstruction_variables: characteristic
-  # time_step: cfl
-  # semenov_start: minmod
-  # kappa: 1.0
 
 # общие настройки, переопределяют выбранный модуль
 grid: {}
@@ -26,20 +21,13 @@ output:
   sample_x: 0.5
   points: 8001
 
-  # reconstruction_file: results/reconstruction.csv
-
-  # после реализации:
-  # cell_bounds: false
-  # history_file: results/history.csv
-  # stats_file: results/stats.csv
-  # energy_file: results/energy.csv
 
 
 # ПОСТАНОВКИ ЗАДАЧ
 
 tasks:
 
-  sod:
+  sod: 
     model: gas
     gas: {gamma: 1.4}
     domain: {discontinuity: 0.5, x_max: 1, x_min: 0}

@@ -529,7 +529,7 @@ void check_config(const Config& config, const YAML::Node& root) {
         throw std::runtime_error("Для реконструкции Семёнова выберите kolgan, gkr или upwind для переноса");
     }
 
-    if (scheme != "none" && (config.grid.cells == 0 || config.grid.cfl > 1))
+    if (scheme != "none" && (config.grid.cells <= 0 || config.grid.cfl > 1))
         throw std::runtime_error("Для сеточной схемы нужны grid.cells и CFL не больше 1");
 }
 
@@ -541,13 +541,13 @@ Config DataManager::read_config(const std::string& config_path) {
     check_keys(root, "root");
     if (!root["method"] || !root["method"]["scheme"])
         throw input_error(root["method"] ? root["method"] : root, "не задан method.scheme");
-    const bool modular = root["tasks"].IsDefined();
-    if (modular) root.reset(expand_config(root));
+    const bool modular = root["tasks"].IsDefined(); //проверка наличия задач для автозапуска
+    if (modular) root.reset(expand_config(root)); //собирает по всем разделам нужную инфу
 
     Config config;
-    config.problem = read_problem(root);
-    if (!modular) apply_test(root, config.problem);
-    config.solver = read_method(root["method"], config.problem);
+    config.problem = read_problem(root); //полвеока задачи модели и их совместимости
+    if (!modular) apply_test(root, config.problem); //костыль для работы со старым конфигом
+    config.solver = read_method(root["method"], config.problem); //счтьываеь съему решатель и гастройки
     if (config.problem.model == "cavity") {
         if (root["output"]["tables"]) throw std::runtime_error("output.tables доступен для одномерных сеток");
         read_cavity(root, config);
