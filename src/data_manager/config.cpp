@@ -4,8 +4,52 @@
 #include <yaml-cpp/yaml.h>
 #include <stdexcept>
 #include <cmath>
+#include <map>
+#include <set>
 
 namespace {
+
+std::runtime_error input_error(const YAML::Node& node, const std::string& message) {
+    return std::runtime_error("Строка " + std::to_string(node.Mark().line + 1) + ", " + message);
+}
+
+void check_keys(const YAML::Node& node, const std::string& section, const std::string& path = "") {
+    static const std::map<std::string, std::set<std::string>> fields = {
+        {"root", {"problem","method","gas","domain","initial","boundary","grid","output","cavity",
+                  "model","tasks","schemes","solvers"}},
+        {"task", {"model","gas","domain","initial","boundary","grid","output","cavity"}},
+        {"problem", {"test","model"}},
+        {"method", {"scheme","solver","speed","wave_speeds","max_iterations_pressure","epsilon_pressure",
+                    "reconstruction","time_step","reconstruction_variables","semenov_start","energy",
+                    "nu1","nu2","kappa","alternate"}},
+        {"gas", {"gamma","g_x","g_y"}},
+        {"domain", {"x_min","x_max","discontinuity","length_x","length_y"}},
+        {"initial", {"left","right","profile"}},
+        {"state", {"rho","u","p","q"}},
+        {"boundary", {"left","right"}},
+        {"side", {"type","state","alpha","beta"}},
+        {"grid", {"cells","ghost_layers","cfl","nx","ny"}},
+        {"cavity", {"rho","lid_velocity","reynolds","mach","tolerance"}},
+        {"output", {"destination","mode","file","overwrite","points","sample_time","sample_x","save_every",
+                    "reconstruction_file","tables","run_id","timing"}}
+    };
+    if (!node.IsMap()) throw input_error(node, path + "ожидается набор ключей");
+    for (const auto& entry : node) {
+        const auto key = entry.first.as<std::string>();
+        std::string child = key;
+        if (section == "tasks") child = "task";
+        else if (section == "schemes" || section == "solvers") child = "method";
+        else if (!fields.at(section).count(key))
+            throw input_error(entry.first, "неизвестный ключ " + path + key);
+        else if (key == "left" || key == "right")
+            child = section == "boundary" ? "side" : "state";
+
+        if (fields.count(child) || child == "tasks" || child == "schemes" || child == "solvers")
+            check_keys(entry.second, child, path + key + ".");
+        else if (!entry.second.IsScalar())
+            throw input_error(entry.first, path + key + " требует значение");
+    }
+}
 
 void copy_settings(YAML::Node target, const YAML::Node& source) {
     if (!source) return;
@@ -38,7 +82,7 @@ YAML::Node expand_config(const YAML::Node& root) {
                                          : default_solver(model, scheme);
     const auto scheme_settings = root["schemes"][scheme];
     const auto solver_settings = root["solvers"][solver];
-    if (!scheme_settings) throw std::runtime_error("Неизвестная схема: " + scheme);
+    if (!scheme_settings) throw input_error(method["scheme"], "неизвестная method.scheme " + scheme);
     if (!solver_settings) throw std::runtime_error("Неизвестный решатель: " + solver);
 
     YAML::Node config = YAML::Clone(task);
@@ -330,13 +374,14 @@ BoundaryConfig read_boundary(const YAML::Node& boundary, bool linear) {
 GridConfig read_grid(const YAML::Node& grid) {
     GridConfig config;
     if (!grid) return config;
-    if (!grid["cells"]) throw std::runtime_error("Не задано grid.cells");
+    if (!grid["cells"]) throw input_error(grid, "не задано grid.cells");
     config.cells = grid["cells"].as<std::size_t>();
     if (grid["ghost_layers"]) config.ghost_layers = grid["ghost_layers"].as<std::size_t>();
     if (grid["cfl"]) config.cfl = grid["cfl"].as<double>();
-    if (config.cells == 0 || config.ghost_layers == 0 || config.ghost_layers > config.cells
+    if (config.cells == 0) throw input_error(grid["cells"], "grid.cells должно быть положительным");
+    if (config.ghost_layers == 0 || config.ghost_layers > config.cells
             || !std::isfinite(config.cfl) || config.cfl <= 0)
-        throw std::runtime_error("Проверь grid.cells, grid.ghost_layers и grid.cfl");
+        throw input_error(grid, "Проверь grid.cells, grid.ghost_layers и grid.cfl");
     return config;
 }
 
@@ -411,7 +456,7 @@ void check_cavity(const Config& config) {
         throw std::runtime_error("Не задан output.file");
 }
 
-void check_config(const Config& config) {
+void check_config(const Config& config, const YAML::Node& root) {
     const auto& domain = config.domain;
     const auto& output = config.output;
     const bool has_discontinuity = config.initial.profile.empty();
@@ -457,7 +502,7 @@ void check_config(const Config& config) {
             throw std::runtime_error("Неизвестный решатель Римана");
         if (scheme != "none" && scheme != "godunov" && scheme != "kolgan" && scheme != "gkr"
                 && scheme != "rk3")
-            throw std::runtime_error("Неизвестная сеточная схема");
+            throw input_error(root["method"]["scheme"], "неизвестная method.scheme");
         if (scheme == "none" && solver != "exact")
             throw std::runtime_error("Для none доступен только exact");
     }
@@ -493,6 +538,9 @@ void check_config(const Config& config) {
 // CHECK: INPUT_PARSE
 Config DataManager::read_config(const std::string& config_path) {
     auto root = YAML::LoadFile(config_path);
+    check_keys(root, "root");
+    if (!root["method"] || !root["method"]["scheme"])
+        throw input_error(root["method"] ? root["method"] : root, "не задан method.scheme");
     const bool modular = root["tasks"].IsDefined();
     if (modular) root.reset(expand_config(root));
 
@@ -516,7 +564,7 @@ Config DataManager::read_config(const std::string& config_path) {
     config.grid = read_grid(root["grid"]);
     config.boundary = read_boundary(root["boundary"], config.problem.scalar());
     config.output = read_output(root["output"]);
-    check_config(config);
+    check_config(config, root);
     return config;
 }
 

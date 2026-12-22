@@ -324,3 +324,11 @@ with tempfile.TemporaryDirectory() as folder:
     assert len(points) == 200 and points[0]["rho"] and points[-1]["q"]
     assert all(float(row["x_left"]) < float(row["x"]) < float(row["x_right"]) for row in points)
 print("Общие таблицы решений и статистики")
+
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder) / "wrong.yaml"
+    for old, new, key in [("cells:", "cels:", "grid.cels"), ("cells: 100", "cells: 0", "grid.cells"),
+                          ("cells: 100, ", "", "grid.cells"), ("godunov", "bad", "method.scheme")]:
+        path.write_text(periodic.replace(old, new))
+        result = subprocess.run([exe, path], capture_output=True, text=True)
+        assert result.returncode and key in result.stderr and "Строка" in result.stderr, result.stderr
