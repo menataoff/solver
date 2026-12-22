@@ -2,7 +2,7 @@
 
 ## Выбор задачи
 
-[config.yaml](config.yaml) содержит каталог задач и настроек. При запуске `./build/solver config.yaml` по умолчанию решается задача Сода методом Годунова с HLLC. Профиль записывается в `results/manual.csv`. Для запуска другой задачи достаточно поменять верхнюю часть файла, сохранив разделы `tasks`, `schemes` и `solvers`.
+[config.yaml](config.yaml) содержит каталог задач и настроек. При запуске `./run.sh config.yaml` по умолчанию решается задача Сода методом Годунова с HLLC. Профиль записывается в `results/manual.csv`. Для запуска другой задачи достаточно поменять верхнюю часть файла, сохранив разделы `tasks`, `schemes` и `solvers`.
 
 ```yaml
 problem: {test: toro_3}
@@ -32,7 +32,7 @@ output: {destination: file, mode: profile, file: results/toro3.csv, overwrite: t
 
 При смене задачи замени весь блок `method`, чтобы не оставить прежний поток. Если `method.solver` пропущен, для скалярных задач он определяется по модели, для точного решения используется `exact`, для креста и газового Мак-Кормака — `none`.
 
-Плоские YAML в `configs/` и `examples/` работают самостоятельно. Пакетный запуск `./run` читает именно эти файлы, без подстановки параметров из корневого каталога. В C++ после чтения YAML модель доступна через `config.problem.model`, проверки переноса и скалярной задачи — через `config.problem.linear()` и `config.problem.scalar()`.
+Отдельные конфиги в `examples/` работают самостоятельно. В C++ после чтения YAML модель доступна через `config.problem.model`, проверки переноса и скалярной задачи — через `config.problem.linear()` и `config.problem.scalar()`.
 
 ## Участники и основные модули
 
@@ -44,63 +44,54 @@ output: {destination: file, mode: profile, file: results/toro3.csv, overwrite: t
 
 ## Серии расчётов к зачёту
 
-Из корня проекта в Bash или WSL достаточно одной команды.
+Из корня проекта в Linux или WSL достаточно одной команды.
 
 ```bash
-./run
+./run.sh
 ```
 
-Это сокращение для `./run scripts/all.cpp`. Первый запуск собирает библиотеку решателей и скрипт в Release. Сборка хранится в `build/scripts`. Нужны CMake, компилятор C++17 и доступ к сети при первой загрузке yaml-cpp, если библиотека ещё не установлена.
+Нужны Bash, CMake, компилятор C++17 и Python 3.10+ с venv и pip. При первом запуске нужен доступ к зависимостям CMake и PyPI. Скрипт собирает Release в `build/scripts`, запускает CTest, расчёты, строит таблицы, графики и PDF и проверяет численные допуски. Повторный запуск заменяет результаты серии. [Все ответы и ДЗ](otchety/README.md) · [Чек-лист](DONE.md).
 
-Второй аргумент выбирает все YAML, чей путь содержит указанную строку. Примеры независимы.
-
-```bash
-./run scripts/all.cpp sod_maccormack_convergence/N200.yaml
-./run scripts/all.cpp maccormack
-./run scripts/all.cpp toro3_
-./run scripts/all.cpp smooth_
-./run scripts/all.cpp cross_
-./run scripts/all.cpp recon_sin
-```
-
-Названия папок в `configs/` и `results/` совпадают. Например, для `configs/sod_gkr_convergence/N200.yaml` получится `results/sod_gkr_convergence/N200.csv`. Повторный запуск перезаписывает CSV выбранных расчётов. Для ENO и WENO на разрывах дополнительно сохраняются файлы `*_faces.csv` с шаблонами и весами. Профили и диагностические файлы генерируются локально. Сводная таблица зачёта и графики требуют отдельной обработки.
-
-| Фрагмент пути | Что считается |
+| Команда | Действие |
 |---|---|
-| `lin_sine_`, `hopf_` | Порядок на синусоиде и на решении Хопфа до разрыва |
-| `adv_step_sin2_` | Ступенька и синус в квадрате в одном профиле после пяти периодов |
-| `recon_sin_` | Шесть вариантов наклонов по §15б.11, максимум ошибки по 101 точке каждой ячейки вне экстремумов |
-| `riemann_exact_profiles`, `godunov_fluxes` | Точные профили и сравнение пяти потоков в схеме Годунова |
-| `cross_viscosity_energy` | Сод и Торо 3, четыре варианта вязкости и три уравнения энергии |
-| `smooth_` | Периодическая волна плотности с точными средними. Для WENO в серии convergence задан CFL = 0.4 N^(-2/3), в fixed_cfl он равен 0.4 |
-| `sod_`, `toro1_` … `toro5_` | Сравнение сеточных схем, включая ГК, ГКР, Семёнова, ENO и WENO |
-| `maccormack_viscosity`, `maccormack_alternation`, `maccormack_cfl` | Влияние вязкости, чередования и шага Мак-Кормака |
+| `./run.sh test` | Сборка и CTest |
+| `./run.sh calculate` | Тесты, расчёты и исходные CSV в `build/studies/` |
+| `./run.sh reports` | Повторная обработка этих CSV без расчёта |
+| `./run.sh scripts/check_results.py` | Проверка уже сохранённой `results/table.csv` |
 
-В серии Торо 3 для Мак-Кормака на дополнительной сетке N=800 взят CFL=0.2 из-за потери положительности при 0.4. Для линейной вязкости «креста» на Торо 3 выбран nu1=0.6. В обозначениях q0, q1, q2, q12 индексы показывают, какие коэффициенты вязкости включены.
+В `configs/linear` лежат серии переноса, в `configs/gas` — Эйлер, крест и потоки, в `configs/homework` — четыре ДЗ. В `configs/riemann_exact_profiles` находятся отдельные конфиги точных решений. В описании серии каждая комбинация из списков задач, методов, сеток, CFL и вариантов даёт один запуск. `scripts/series.py` берёт условия из `tasks` в `config.yaml`, задаёт метод и сохраняет получившиеся YAML рядом с профилями. Для HLL и HLLC в серии используется значение по умолчанию плоского формата Davis.
 
-Серия продолжается после исключения. Рядом с результатами появляется `*.error.txt` с причиной. При наличии такого файла старый CSV для этого расчёта следует считать недействительным. При успешном повторе сообщение удаляется. Если хотя бы один расчёт прервался, скрипт возвращает код 1. В полный запуск входит исследование границы устойчивости, поэтому остановки отдельных расчётов ожидаемы. Предупреждение об отрицательном давлении на промежуточном слое выводится в терминал, даже если итоговый профиль удалось получить.
+В `build/studies/runs.csv` хранится список запусков, в `solutions.csv` — ячейки, в `stats.csv` — статистика. Связь по `run_id`. Для своей серии одномерных сеточных профилей можно добавить в `output` поля `tables: build/own` и `run_id: 1`. При каждом следующем запуске с той же папкой нужен новый номер, поскольку строки дописываются. Для обычного рисунка достаточно `output.file`.
 
-Чтобы добавить расчёт, достаточно скопировать YAML в `configs/`, изменить параметры и путь `output.file`. Для собственного сценария можно создать `scripts/my_case.cpp` с функцией `main()` и вызвать `MPZSolver`. Команда `./run scripts/my_case.cpp` автоматически найдёт новый файл.
+## Собственная задача за два запуска
 
-Постановки взяты из [чек-листа](https://polinakozhurina.github.io/cfd-course/sem1/zachet.html) и [четырёх домашних заданий](https://polinakozhurina.github.io/cfd-course/sem1/zachet-hw.html).
+1. Скопируйте [examples/my_case.yaml](examples/my_case.yaml) в `examples/mine.yaml`. Измените `initial.left`, `initial.right`, `domain.discontinuity`, границы, метод, `grid.cells`, `grid.cfl` и `output.sample_time`. Задайте свободный путь `output.file`, например `build/mine/solution.csv`. При `overwrite: true` старый профиль по этому пути заменяется.
+2. Выполните `./run.sh examples/mine.yaml`. Для запуска через C++ скопируйте [scripts/my_case.cpp](scripts/my_case.cpp) в `scripts/mine.cpp` и укажите свой YAML. В этом случае команда расчёта — `./run.sh scripts/mine.cpp`. CMake сам найдёт файл. Для нескольких вариантов добавьте вызовы с разными YAML и путями вывода.
 
-## Сборка и запуск
+```cpp
+#include "mpz_solver/mpz_solver.hpp"
 
-Нужны CMake от 3.14 и компилятор C++17. Если в системе нет yaml-cpp 0.8, CMake загрузит её при первой настройке.
-
-```bash
-cmake -S . -B build
-cmake --build build --target solver -j
-./build/solver config.yaml
+int main() {
+    MPZSolver solver;
+    solver.solve("examples/mine.yaml");
+}
 ```
 
-Без аргументов программа читает `config.yaml` из текущей рабочей папки. Относительные пути вывода также считаются от неё. Таблица поступает в стандартный вывод или файл, сообщения — в отдельный поток `std::clog`.
+3. В [visualise/visualise.py](visualise/visualise.py) задайте путь к этому профилю, подпись и путь к картинке. Выполните `./run.sh visualise/visualise.py`.
 
-## Проверка и рисунки
+```python
+from visualiser import Visualiser
 
-После сборки запусти из корня проекта `ctest --test-dir build --output-on-failure`. Для CMake до 3.20 используй `(cd build && ctest --output-on-failure)`. Нужен Python 3. Если тесты не нужны, при настройке CMake можно указать `-DBUILD_TESTING=OFF`.
+vis = Visualiser()
+vis.plot_profile("build/mine/solution.csv", labels=["ГКР"], style="both",
+                 save_path="build/mine/profile.png", show=False)
+```
 
-Команда `./visualise.sh` строит профили из готовых CSV в `results/plots/`. Нужны Python 3.10+, pandas и Matplotlib. Скрипт использует локальную `.venv`, если она есть.
+Для сравнения передайте список путей и столько же подписей. Режимы `points`, `line` и `both` показывают точки, линию или оба слоя. Одна точка соответствует одной ячейке. Готовый пример без правок запускается командами `./run.sh scripts/my_case.cpp` и `./run.sh visualise/visualise.py`. Результат — `build/my_case/profile.png`.
+
+## Очередь Slurm
+
+Из корня на общей файловой системе загрузите доступные на узлах модули GCC с C++17, CMake и Python с venv через `module load`. Имена и версии зависят от кластера, список показывает `module avail`. Окружение передаётся обеим задачам. На узлах без интернета заранее подготовьте зависимости. Команда `./scripts/cluster/submit.sh` ставит расчёт и обработку с зависимостью `afterok`. Выделяются четыре ядра для сборки, каждый расчёт однопоточный. Постановка в очередь и запуск на кластере не проверялись.
 
 ## Пример задачи Сода
 
@@ -323,7 +314,7 @@ grid: {cells: 200, ghost_layers: 2, cfl: 0.5}
 ## Линейный перенос
 
 [LinearSolver](src/solvers/linear.cpp) решает уравнение `q_t + speed * q_x = 0` на той же равномерной сетке.
-Полный пример запускается командой `./build/solver examples/linear.yaml`.
+Полный пример запускается командой `./run.sh examples/linear.yaml`.
 
 ```yaml
 method: {solver: linear, scheme: tvd_minmod, speed: -1.0}
@@ -341,7 +332,7 @@ initial:
 | `upwind`, `lax_friedrichs`, `lax_wendroff` | 1 |
 | `beam_warming`, `tvd_minmod`, `tvd_vanleer`, `tvd_superbee`, `tvd_mc` | 2 |
 
-Для проверки после сборки выполните `python3 tests/check_solver.py build/solver` из корня проекта.
+Для проверки после сборки выполните `./run.sh test` из корня проекта.
 
 ### Реконструкция Семёнова
 
@@ -363,7 +354,7 @@ method:
 ## Схема «крест»
 
 [CrossSolver](src/solvers/cross.cpp) работает на подвижной сетке с одинаковой массой ячеек.
-Пример Сода до t = 0.2 запускается командой `./build/solver examples/cross.yaml`.
+Пример Сода до t = 0.2 запускается командой `./run.sh examples/cross.yaml`.
 В [примере](examples/cross.yaml) задано 200 ячеек. В CSV выводятся текущие координаты центров и средняя скорость соседних узлов.
 
 ```yaml

@@ -386,6 +386,7 @@ L₁ вычислена по средним плотности. p — поряд
 
 
 def reports(table, failures):
+    render(out / "answers/theory.md")
     base = table[table.variant=="base"]
     euler = base[base.scheme.isin(gas_methods)&base.flux.isin(["none","hllc"])]
     transport(base)
