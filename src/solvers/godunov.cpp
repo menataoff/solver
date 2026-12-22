@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <vector>
 
+// CHECK: CFL_DT
 double GodunovSolver::stable_dt() const {
     double dt = 0;
     for (std::size_t i = 0; i < grid.size(); ++i) {
@@ -41,6 +42,7 @@ void GodunovSolver::compute_fluxes(double /*dt*/) {
     }
 }
 
+// CHECK: GODUNOV_STEP
 void GodunovSolver::update_grid(double dt) {
     const std::size_t n = grid.size();
     compute_fluxes(dt);

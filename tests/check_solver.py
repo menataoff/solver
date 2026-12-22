@@ -27,8 +27,34 @@ def run(config):
         path.write_text(config)
         result = subprocess.run([exe, path], capture_output=True, text=True)
     assert result.returncode == 0, (config, result.stderr)
-    lines = result.stdout.split("# t=")[-1].splitlines()
-    return [list(map(float, row.split(","))) for row in lines[2:]]
+    lines = result.stdout.rsplit("x,", 1)[-1].splitlines()
+    return [list(map(float, row.split(","))) for row in lines[1:]]
+
+
+# CHECK: TEST_CONSERVATION
+# на периодических границах суммарный поток через концы трубы равен нулю
+periodic = gas + "boundary: {left: {type: periodic}, right: {type: periodic}}"
+rows = run(periodic)
+mass = sum(rho for x, rho, u, p in rows) / len(rows)
+momentum = sum(rho*u for x, rho, u, p in rows) / len(rows)
+energy = sum(p/0.4 + rho*u*u/2 for x, rho, u, p in rows) / len(rows)
+assert math.isclose(mass, (1 + 0.125)/2, rel_tol=1e-10)
+assert abs(momentum) < 1e-10
+assert math.isclose(energy, (1 + 0.1)/2/0.4, rel_tol=1e-10)
+print("Сохранение массы, импульса и полной энергии")
+
+# контрольные точки внутри звёздных областей, x, u*, p*
+toro = [(0.6, 1.36091, 0.466294), (0.5, 0, 0.00189387),
+        (0.5, 19.59745, 460.894), (0.7, 8.68977, 1691.647), (0.8, 0, 460.894)]
+for i, (x, velocity, pressure) in enumerate(toro, 1):
+    case = Path(f"configs/riemann_exact_profiles/toro{i}.yaml").read_text()
+    case = case.replace("destination: file", "destination: console")
+    case = case.replace("mode: profile", f"mode: point\n  sample_x: {x}")
+    (position, rho, u, p), = run(case)
+    assert position == x and rho > 0
+    assert math.isclose(u, velocity, abs_tol=1e-5), i
+    assert math.isclose(p, pressure, rel_tol=1e-5), i
+print("Точный решатель на тестах Торо 1–5")
 
 
 for scheme in ("godunov", "kolgan", "gkr"):

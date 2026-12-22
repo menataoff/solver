@@ -5,3 +5,4 @@ docs/
 /build/
 /results/*/*.csv
 /results/*/*.error.txt
+__pycache__/

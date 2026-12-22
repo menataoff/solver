@@ -61,6 +61,7 @@ ConservativeState EulerianSolver::cell_state(PrimitiveState state) const {
     return to_conservative(state);
 }
 
+// CHECK: BOUNDARY
 void EulerianSolver::apply_boundary() {
     const auto& left = config.boundary.left;
     const auto& right = config.boundary.right;

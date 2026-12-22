@@ -29,6 +29,7 @@ static void add_wave(Flux& flux, PrimitiveState from, PrimitiveState to, WaveDir
     else add_jump(flux, sonic, to);
 }
 
+// CHECK: RIEMANN_OSHER
 Flux RiemannSolver::osher_flux(PrimitiveState left, PrimitiveState right) {
     if (has_vacuum(left, right)) return exact_flux(left, right);
 

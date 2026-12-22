@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 
+// CHECK: GKR_PREDICTOR
 KolganSolver::CellFaceStates GkrSolver::reconstruct_cell_faces(
     std::size_t cell_index,
     const PrimitiveState& center,

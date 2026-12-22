@@ -14,6 +14,7 @@ bool is_linear_scheme(const std::string& scheme) {
         || needs_second_layer(scheme);
 }
 
+// CHECK: TVD_LIMITER
 static double limiter(double r, const std::string& scheme) {
     if (scheme == "tvd_minmod") return std::clamp(r, 0.0, 1.0);
     if (scheme == "tvd_vanleer") return (r + std::abs(r)) / (1 + std::abs(r));
@@ -28,10 +29,14 @@ double linear_flux_with_slope(double up, double slope, double c) {
 }
 
 double linear_flux(double far, double up, double down, double c, const std::string& scheme) {
+    // CHECK: LIN_UPWIND
     if (scheme == "upwind") return c * up;
+    // CHECK: LIN_LF
     if (scheme == "lax_friedrichs") return 0.5 * (c * (up + down) - (down - up));
 
+    // CHECK: LIN_LW
     double slope = down - up;
+    // CHECK: LIN_BW
     if (scheme == "beam_warming") slope = up - far;
     else if (scheme != "lax_wendroff" && slope != 0)
         slope *= limiter((up - far) / slope, scheme);

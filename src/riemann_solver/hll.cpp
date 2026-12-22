@@ -31,6 +31,7 @@ std::pair<double, double> RiemannSolver::wave_speeds(
             std::max(left.velocity + a_l, right.velocity + a_r)};
 }
 
+// CHECK: RIEMANN_HLL
 Flux RiemannSolver::hll_flux(PrimitiveState left, PrimitiveState right) {
     const auto [s_l, s_r] = wave_speeds(left, right);
     Flux f_l = physical_flux(left);
@@ -59,6 +60,7 @@ Flux RiemannSolver::hll_flux(PrimitiveState left, PrimitiveState right) {
     return flux;
 }
 
+// CHECK: RIEMANN_HLLC
 Flux RiemannSolver::hllc_flux(PrimitiveState left, PrimitiveState right) {
     const auto [s_l, s_r] = wave_speeds(left, right);
     Flux f_l = physical_flux(left);

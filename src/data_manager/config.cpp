@@ -319,6 +319,7 @@ void check_config(const Config& config) {
 
 } // namespace
 
+// CHECK: INPUT_PARSE
 Config DataManager::read_config(const std::string& config_path) {
     const YAML::Node root = YAML::LoadFile(config_path);
     Config config;

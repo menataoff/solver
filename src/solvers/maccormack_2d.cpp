@@ -18,6 +18,7 @@ PrimitiveState2D MacCormackSolver2D::node_solution(std::size_t i, std::size_t j)
     return to_isothermal(grid.node(i, j), c);
 }
 
+// CHECK: CFL_2D
 double MacCormackSolver2D::stable_dt() const {
     const double dx = grid.dx();
     const double dy = grid.dy();

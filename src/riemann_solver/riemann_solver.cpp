@@ -19,6 +19,7 @@ RiemannSolver::RiemannSolver(const SolverConfig& config)
     else throw std::invalid_argument("Неизвестный решатель здаачи Римана");
 }
 
+// CHECK: RIEMANN_FACTORY
 Flux RiemannSolver::compute_flux(PrimitiveState left, PrimitiveState right) {
     if (!is_valid_state(left) || !is_valid_state(right))
         throw std::runtime_error("Некорректное состояние газа на грани");
@@ -128,6 +129,7 @@ Wave RiemannSolver::find_wave(PrimitiveState state,
     return RarefactionWave{speed, tail};
 }
 
+// CHECK: RIEMANN_EXACT
 RiemannSolution RiemannSolver::solve(PrimitiveState left, PrimitiveState right) {
     RiemannSolution sol{}; //состояния инициилизировались нулевыми значениями
     sol.left_state = left;

@@ -4,6 +4,7 @@
 
 #include <vector>
 
+// CHECK: KOLGAN_RECON
 static PrimitiveState cell_increment(
     const PrimitiveState& left,
     const PrimitiveState& center,

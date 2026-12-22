@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+// CHECK: ENTROPY_FIX
 static double entropy_fix(double lambda, double lambda_l, double lambda_r) {
     double delta = 0.0;
 
@@ -16,6 +17,7 @@ static double entropy_fix(double lambda, double lambda_l, double lambda_r) {
     return std::abs(lambda);
 }
 
+// CHECK: RIEMANN_ROE
 Flux RiemannSolver::roe_flux(PrimitiveState left, PrimitiveState right) {
 
     const auto [rho, u, H, a] = roe_averages(left, right);
