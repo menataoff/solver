@@ -1,0 +1,231 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конструктор config.yaml · Solver</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#19253e;font:15px/1.45 system-ui,sans-serif;--a:#5048cd;--m:#606c83}
+header,main{max-width:1220px;margin:auto;padding:0 28px}header,.row,summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:76px}header b{font-size:18px;letter-spacing:-.6px;display:flex;align-items:center;gap:10px}header svg{background:var(--a);border-radius:11px;padding:5px}
+button,input,select{font:inherit;border:1px solid #d6dce7;border-radius:9px;color:inherit;background:white;padding:10px 12px;min-width:0}
+button,select,summary{cursor:pointer}button{font-weight:600;font-size:14px}button:hover{filter:brightness(.95)}:focus-visible{outline:3px solid #9a94ff;outline-offset:1px}
+h1{font-size:clamp(26px,3vw,38px);letter-spacing:-1.3px;line-height:1.15;margin:17px 0 8px}p{margin:6px 0;color:var(--m)}main{padding-bottom:60px}
+.layout{display:grid;grid-template-columns:1.23fr 1fr;gap:24px;align-items:start;margin-top:25px}details{background:white;border:1px solid #dfe4ed;border-radius:16px;margin-bottom:12px;overflow:hidden}
+summary{padding:18px 22px;list-style:none;font-size:17px;font-weight:650;letter-spacing:-.3px}summary::-webkit-details-marker{display:none}summary i{font:600 13px monospace;color:var(--a);background:#efefff;padding:6px;border-radius:7px}summary small{margin-left:auto;font-size:12px;color:var(--m);font-weight:500;max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+summary:after{content:'+';font-size:20px;font-weight:400}details[open] summary:after{content:'−'}
+.fields{padding:0 22px 22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:550;min-width:0}input,select{width:100%;font-size:15px;font-weight:450;height:44px}
+.wide,.fields p,.fields h4{grid-column:1/-1}.fields p{font-size:13px;margin:0}.fields h4{margin:4px 0 -3px;font-size:14px}
+aside{position:sticky;top:15px;min-width:0}.panel{background:#152138;color:white;border-radius:16px;box-shadow:0 10px 26px #16244512;overflow:hidden}
+.bar{padding:18px 20px;font:600 15px monospace;border-bottom:1px solid #ffffff20}.bar span{color:#70e1c0;font-size:12px}
+pre{margin:0;padding:16px 21px;white-space:pre;overflow:auto;max-height:49vh;min-height:220px;color:#a6e5d8;font:14px/1.6 ui-monospace,Consolas,monospace;tab-size:2}
+pre b{color:#c3baff;font-weight:500}pre i{color:#cbd9f4;font-style:normal}pre em{color:#91a5bd;font-style:normal}
+.actions{padding:16px 20px 20px;display:grid;gap:9px;grid-template-columns:1fr 1fr}
+.actions button{background:#293955;border-color:#485979;color:white}.actions button:first-child{background:#a9f0d7;color:#10273a;border:none}
+button:disabled{opacity:.5;cursor:default}#msg:empty{display:none}#msg{padding:12px 18px;font-size:14px;background:#fff2cb;color:#714506;white-space:pre-line}
+#msg.bad{background:#ffe5e5;color:#902c32}aside p{font-size:14px;margin:14px 6px}code{font: .94em monospace;color:#473eb3}
+#graph{background:#f5f6ff;padding:12px;border-radius:10px;font-size:12px;color:#514abc}#graph svg{display:block;width:100%;margin-top:5px}
+#graph .row{font-weight:600}#notice{font-size:13px;color:#09685b}#jump{display:none}.check{flex-direction:row;align-items:center}.check input{width:18px;accent-color:var(--a)}
+@media(max-width:850px){.layout{grid-template-columns:100%;gap:8px}header,main{padding-left:14px;padding-right:14px}aside{position:static}#jump{display:block;text-decoration:none;color:var(--a);font-size:14px;font-weight:600}header{height:62px}summary{padding:15px} .fields{padding:0 14px 16px;gap:11px}pre{max-height:65vh}.actions{padding:12px}button{padding:9px}header b{font-size:16px}header small{display:none}}
+@media(max-width:390px){.actions{grid-template-columns:1fr}summary small{display:none}}
+</style>
+<header><b><svg width="35" height="35" viewBox="0 0 26 26"><path d="M1 20H8V6H17V15H25" stroke="white" fill="none" stroke-width="2.6"/></svg> Solver <small style="font:12px monospace;color:#65728c">/ 4c2866d</small></b><div class="row"><a href="#preview" id="jump">К YAML ↓</a><button id="reset">↺ Сбросить</button></div></header>
+<main><h1>Конструктор расчёта</h1><p>Выбери задачу и метод. Начало <code>config.yaml</code> обновится автоматически.</p>
+<div class="layout"><div id="form"></div>
+<aside id="preview"><div class="panel"><div class="bar row">config.yaml<span id="status"></span></div>
+<pre id="code" tabindex="0"></pre><div id="msg" role="alert"></div>
+<div class="actions"><button id="copy">Копировать начало</button><button id="save">↓ Полный файл</button></div></div>
+<p id="notice" role="status"></p>
+<p><b>Куда вставить?</b> Замени всё от начала файла до строки <code># ПОСТАНОВКИ ЗАДАЧ</code>. Саму строку и разделы <code>tasks</code>, <code>schemes</code>, <code>solvers</code> оставь.</p>
+<p>Кнопка «Полный файл» добавит готовые разделы из версии <code>4c2866d</code>. Запуск из корня проекта — <code>./run.sh config.yaml</code>.</p>
+<p>Работает без интернета. Проверяет настройки, но не запускает численный расчёт.</p></aside></div></main>
+<script>
+'use strict';
+const db={"problem": {"test": "sod"}, "method": {"scheme": "godunov", "solver": "hllc"}, "grid": {}, "output": {"destination": "file", "mode": "profile", "file": "results/manual.csv", "overwrite": true, "sample_x": 0.5, "points": 8001}, "tasks": {"sod": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"discontinuity": 0.5, "x_max": 1, "x_min": 0}, "initial": {"left": {"p": 1, "rho": 1, "u": 0}, "right": {"p": 0.1, "rho": 0.125, "u": 0}}, "boundary": {"left": {"type": "open"}, "right": {"type": "open"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.2}}, "toro_1": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"discontinuity": 0.3, "x_max": 1, "x_min": 0}, "initial": {"left": {"p": 1, "rho": 1, "u": 0.75}, "right": {"p": 0.1, "rho": 0.125, "u": 0}}, "boundary": {"left": {"type": "open"}, "right": {"type": "open"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.2}}, "toro_2": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"discontinuity": 0.5, "x_max": 1, "x_min": 0}, "initial": {"left": {"p": 0.4, "rho": 1, "u": -2}, "right": {"p": 0.4, "rho": 1, "u": 2}}, "boundary": {"left": {"type": "open"}, "right": {"type": "open"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.15}}, "toro_3": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"discontinuity": 0.5, "x_max": 1, "x_min": 0}, "initial": {"left": {"p": 1000, "rho": 1, "u": 0}, "right": {"p": 0.01, "rho": 1, "u": 0}}, "boundary": {"left": {"type": "open"}, "right": {"type": "open"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.012}}, "toro_4": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"discontinuity": 0.4, "x_max": 1, "x_min": 0}, "initial": {"left": {"p": 460.894, "rho": 5.99924, "u": 19.5975}, "right": {"p": 46.095, "rho": 5.99242, "u": -6.19633}}, "boundary": {"left": {"type": "open"}, "right": {"type": "open"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.035}}, "toro_5": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"discontinuity": 0.8, "x_max": 1, "x_min": 0}, "initial": {"left": {"p": 1000, "rho": 1, "u": -19.59745}, "right": {"p": 0.01, "rho": 1, "u": -19.59745}}, "boundary": {"left": {"type": "open"}, "right": {"type": "open"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.012}}, "smooth": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"x_max": 1, "x_min": 0}, "initial": {"profile": "smooth"}, "boundary": {"left": {"type": "periodic"}, "right": {"type": "periodic"}}, "grid": {"cells": 200, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 1}}, "lin_sine": {"model": "linear", "domain": {"x_max": 1, "x_min": 0}, "initial": {"profile": "lin_sine"}, "boundary": {"left": {"type": "periodic"}, "right": {"type": "periodic"}}, "grid": {"cells": 200, "cfl": 0.5, "ghost_layers": 2}, "output": {"sample_time": 1}}, "combined": {"model": "linear", "domain": {"x_max": 1, "x_min": 0}, "initial": {"profile": "combined"}, "boundary": {"left": {"type": "periodic"}, "right": {"type": "periodic"}}, "grid": {"cells": 400, "cfl": 0.5, "ghost_layers": 2}, "output": {"sample_time": 5}}, "hopf": {"model": "hopf", "domain": {"x_max": 1, "x_min": 0}, "initial": {"profile": "hopf"}, "boundary": {"left": {"type": "periodic"}, "right": {"type": "periodic"}}, "grid": {"cells": 200, "cfl": 0.8, "ghost_layers": 2}, "output": {"sample_time": 0.4}}, "cavity": {"model": "cavity", "gas": {"g_x": 0.0, "g_y": 0.0}, "domain": {"length_x": 1, "length_y": 1}, "grid": {"cfl": 0.4, "nx": 129, "ny": 129}, "cavity": {"lid_velocity": 1, "mach": 0.05, "reynolds": 400, "rho": 1, "tolerance": 1e-05}, "output": {"sample_time": 1.0, "save_every": 1000}}, "custom": {"model": "gas", "gas": {"gamma": 1.4}, "domain": {"x_min": 0, "x_max": 1, "discontinuity": 0.5}, "initial": {"left": {"rho": 1, "u": 0, "p": 1, "q": 1}, "right": {"rho": 0.125, "u": 0, "p": 0.1, "q": 0}}, "boundary": {"left": {"type": "open", "state": {"rho": 1, "u": 0, "p": 1, "q": 1}, "alpha": 1.0, "beta": 0.0}, "right": {"type": "open", "state": {"rho": 0.125, "u": 0, "p": 0.1, "q": 0}, "alpha": 1.0, "beta": 0.0}}, "grid": {"cells": 100, "cfl": 0.4, "ghost_layers": 2}, "output": {"sample_time": 0.2}}}, "schemes": {"none": {}, "godunov": {}, "kolgan": {"reconstruction": "minmod"}, "gkr": {"reconstruction": "minmod"}, "rk3": {"reconstruction": "weno5", "reconstruction_variables": "characteristic"}, "cross": {"energy": "internal", "nu1": 0.2, "nu2": 1.5}, "maccormack": {"alternate": false}, "maccormack_2d": {}, "upwind": {"reconstruction": "minmod"}, "lax_friedrichs": {}, "lax_wendroff": {}, "beam_warming": {}, "tvd_minmod": {}, "tvd_superbee": {}, "tvd_vanleer": {}, "tvd_mc": {}}, "solvers": {"exact": {"max_iterations_pressure": 16, "epsilon_pressure": 1e-06}, "hll": {"wave_speeds": "einfeldt"}, "hllc": {"wave_speeds": "einfeldt"}, "roe": {}, "osher": {}, "none": {}, "linear": {"speed": 1.0}, "hopf": {}}},tail="# \u041f\u041e\u0421\u0422\u0410\u041d\u041e\u0412\u041a\u0418 \u0417\u0410\u0414\u0410\u0427\n\ntasks:\n\n  sod:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {discontinuity: 0.5, x_max: 1, x_min: 0}\n    initial:\n      left: {p: 1, rho: 1, u: 0}\n      right: {p: 0.1, rho: 0.125, u: 0}\n    boundary:\n      left: {type: open}\n      right: {type: open}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.2}\n\n  toro_1:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {discontinuity: 0.3, x_max: 1, x_min: 0}\n    initial:\n      left: {p: 1, rho: 1, u: 0.75}\n      right: {p: 0.1, rho: 0.125, u: 0}\n    boundary:\n      left: {type: open}\n      right: {type: open}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.2}\n\n  toro_2:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {discontinuity: 0.5, x_max: 1, x_min: 0}\n    initial:\n      left: {p: 0.4, rho: 1, u: -2}\n      right: {p: 0.4, rho: 1, u: 2}\n    boundary:\n      left: {type: open}\n      right: {type: open}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.15}\n\n  toro_3:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {discontinuity: 0.5, x_max: 1, x_min: 0}\n    initial:\n      left: {p: 1000, rho: 1, u: 0}\n      right: {p: 0.01, rho: 1, u: 0}\n    boundary:\n      left: {type: open}\n      right: {type: open}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.012}\n\n  toro_4:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {discontinuity: 0.4, x_max: 1, x_min: 0}\n    initial:\n      left: {p: 460.894, rho: 5.99924, u: 19.5975}\n      right: {p: 46.095, rho: 5.99242, u: -6.19633}\n    boundary:\n      left: {type: open}\n      right: {type: open}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.035}\n\n  toro_5:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {discontinuity: 0.8, x_max: 1, x_min: 0}\n    initial:\n      left: {p: 1000, rho: 1, u: -19.59745}\n      right: {p: 0.01, rho: 1, u: -19.59745}\n    boundary:\n      left: {type: open}\n      right: {type: open}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.012}\n\n  smooth:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {x_max: 1, x_min: 0}\n    initial: {profile: smooth}\n    boundary:\n      left: {type: periodic}\n      right: {type: periodic}\n    grid: {cells: 200, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 1}\n\n  lin_sine:\n    model: linear\n    domain: {x_max: 1, x_min: 0}\n    initial: {profile: lin_sine}\n    boundary:\n      left: {type: periodic}\n      right: {type: periodic}\n    grid: {cells: 200, cfl: 0.5, ghost_layers: 2}\n    output: {sample_time: 1}\n\n  combined:\n    model: linear\n    domain: {x_max: 1, x_min: 0}\n    initial: {profile: combined}\n    boundary:\n      left: {type: periodic}\n      right: {type: periodic}\n    grid: {cells: 400, cfl: 0.5, ghost_layers: 2}\n    output: {sample_time: 5}\n\n  hopf:\n    model: hopf\n    domain: {x_max: 1, x_min: 0}\n    initial: {profile: hopf}\n    boundary:\n      left: {type: periodic}\n      right: {type: periodic}\n    grid: {cells: 200, cfl: 0.8, ghost_layers: 2}\n    output: {sample_time: 0.4}\n\n  cavity:\n    model: cavity\n    gas: {g_x: 0.0, g_y: 0.0}\n    domain: {length_x: 1, length_y: 1}\n    grid: {cfl: 0.4, nx: 129, ny: 129}\n    cavity:\n      lid_velocity: 1\n      mach: 0.05\n      reynolds: 400\n      rho: 1\n      tolerance: 1.0e-05\n    output: {sample_time: 1.0, save_every: 1000}\n\n  custom:\n    model: gas\n    gas: {gamma: 1.4}\n    domain: {x_min: 0, x_max: 1, discontinuity: 0.5}\n\n    initial:\n      # profile: lin_sine\n      left: {rho: 1, u: 0, p: 1, q: 1}\n      right: {rho: 0.125, u: 0, p: 0.1, q: 0}\n\n    boundary:\n      left:\n        type: open\n        state: {rho: 1, u: 0, p: 1, q: 1}\n        alpha: 1.0\n        beta: 0.0\n\n      right:\n        type: open\n        state: {rho: 0.125, u: 0, p: 0.1, q: 0}\n        alpha: 1.0\n        beta: 0.0\n\n    grid: {cells: 100, cfl: 0.4, ghost_layers: 2}\n    output: {sample_time: 0.2}\n\n\n# \u041d\u0410\u0421\u0422\u0420\u041e\u0419\u041a\u0418 \u0421\u0425\u0415\u041c\n\nschemes:\n\n  none: {}\n\n  godunov: {}\n\n  kolgan:\n    reconstruction: minmod\n\n  gkr:\n    reconstruction: minmod\n\n  rk3:\n    reconstruction: weno5\n    reconstruction_variables: characteristic\n\n  cross:\n    energy: internal\n    nu1: 0.2\n    nu2: 1.5\n\n  maccormack:\n    alternate: false\n\n  maccormack_2d: {}\n\n  upwind:\n    reconstruction: minmod\n\n  lax_friedrichs: {}\n\n  lax_wendroff: {}\n\n  beam_warming: {}\n\n  tvd_minmod: {}\n\n  tvd_superbee: {}\n\n  tvd_vanleer: {}\n\n  tvd_mc: {}\n\n\n# \u041d\u0410\u0421\u0422\u0420\u041e\u0419\u041a\u0418 \u0420\u0415\u0428\u0410\u0422\u0415\u041b\u0415\u0419\n\nsolvers:\n\n  exact:\n    max_iterations_pressure: 16\n    epsilon_pressure: 1.0e-6\n\n  hll:\n    wave_speeds: einfeldt\n\n  hllc:\n    wave_speeds: einfeldt\n\n  roe: {}\n\n  osher: {}\n\n  none: {}\n\n  linear:\n    speed: 1.0\n\n  hopf: {}\n", by=id=>document.getElementById(id);
+const names={sod:'Сод',toro_1:'Торо 1',toro_2:'Торо 2',toro_3:'Торо 3',toro_4:'Торо 4',toro_5:'Торо 5',smooth:'Гладкая волна плотности',lin_sine:'Перенос синусоиды',combined:'Ступенька и sin²',hopf:'Уравнение Хопфа',cavity:'Каверна с крышкой',custom:'Своя задача • газ'};
+const schemes={godunov:'Годунов',kolgan:'Годунов — Колган',gkr:'ГКР',rk3:'SSP RK3 · ENO / WENO',cross:'Крест',maccormack:'Мак-Кормак',none:'Точное решение',upwind:'Уголок',lax_friedrichs:'Лакс — Фридрихс',lax_wendroff:'Лакс — Вендрофф',beam_warming:'Бим — Уорминг',tvd_minmod:'TVD · Minmod',tvd_superbee:'TVD · Superbee',tvd_vanleer:'TVD · Van Leer',tvd_mc:'TVD · MC',maccormack_2d:'Мак-Кормак 2D'};
+const flux={hllc:'HLLC',hll:'HLL',roe:'Роу',osher:'Ошер',exact:'Точный'},bc={open:'Свободный выход',wall:'Стенка',fixed:'Заданное состояние',periodic:'Периодическая'};
+let s,opened=new Set([1,2]),yaml='',fields='',page='',active;
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const get=k=>k.split('.').reduce((a,b)=>a?.[b],s);
+function set(k,v){let a=s,p=k.split('.');for(let i of p.slice(0,-1)) a=a[i]??={};a[p.at(-1)]=v}
+function init(t){
+ const b=JSON.parse(JSON.stringify(db.tasks[t])),g=b.model==='gas',l=b.model==='linear';
+ s={...b,test:t,scheme:g?'godunov':l?'upwind':t==='hopf'?'maccormack':'maccormack_2d',solver:'hllc',wave_speeds:'einfeldt',speed:1,max_iterations_pressure:16,epsilon_pressure:1e-6,reconstruction:'minmod',semenov_start:'minmod',reconstruction_variables:'characteristic',time_step:'cfl',nu1:0.2,nu2:1.5,energy:'internal',kappa:1,alternate:false,profile:b.initial?.profile||'jump',out:{...db.output,...b.output},table:false,tables:'results/tables',run_id:1,timing:false,recon:false,reconstruction_file:'results/reconstruction.csv'};
+ s.initial??={};s.domain.discontinuity??=0.5;
+ for(let d of ['left','right']){
+ s.initial[d]??=d==='left'?{rho:1,u:0,p:1,q:1}:{rho:.125,u:0,p:.1,q:0};
+ s.initial[d].q??=d==='left'?1:0;
+ if(s.boundary)s.boundary[d].state??={...s.initial[d]};
+ }
+ render()
+}
+function field(k,title,opts=null,wide=false){
+ const v=get(k),id='f-'+k;
+ let h=opts?'<select id="'+id+'">'+Object.entries(opts).map(([a,b])=>'<option value="'+esc(a)+'" '+(a===v?'selected':'')+'>'+esc(b)+'</option>').join('')+'</select>':'<input id="'+id+'" '+(typeof v==='boolean'?'type="checkbox" '+(v?'checked':''):('type="'+(typeof v==='string'?'text':'number" step="any')+'" value="'+esc(v)+'"'))+'>';
+ fields+='<label class="'+(wide?'wide ':'')+(typeof v==='boolean'?'check':'')+'">'+(typeof v==='boolean'?h+title:title+h)+'</label>';
+}
+const note=t=>fields+='<p>'+t+'</p>',head=t=>fields+='<h4>'+t+'</h4>',list=arr=>Object.fromEntries(arr.map(x=>[x,x]));
+function section(n,title,desc){page+='<details data-n="'+n+'" '+(opened.has(n)?'open':'')+'><summary><i>0'+n+'</i>'+title+'<small>'+esc(desc)+'</small></summary><div class="fields">'+fields+'</div></details>';fields=''}
+function stateInputs(k,gas){for(let [f,l] of Object.entries(gas?{rho:'Плотность ρ',u:'Скорость u',p:'Давление p'}:{q:'Значение q'}))field(k+'.'+f,l)}
+function render(){
+ page=fields='';
+ const g=s.model==='gas',l=s.model==='linear',c=s.model==='cavity',sc=s.scheme,rk=sc==='rk3',ex=sc==='none',cross=sc==='cross',riem=g&&!cross&&sc!=='maccormack'&&!ex;
+ const solver=riem?s.solver:ex?'exact':g||c?'none':s.model;
+ const allowed=g?Object.keys(schemes).slice(0,7).filter(k=>s.profile==='jump'||!['none','cross'].includes(k)):l?[...Object.keys(schemes).slice(7,15),'maccormack']:[c?'maccormack_2d':'maccormack'];
+ active={g,l,c,sc,rk,ex,cross,riem,solver};
+ field('test','Задача · test',Object.fromEntries(Object.entries(names).map(([k,v])=>[k,v+'   /   '+k])),true);
+ fields+='<div id="graph" class="wide"></div>';
+ note('При смене задачи загружаются её исходные настройки. Для своей постановки выбери ближайшую модель и измени условия ниже.');
+ section(1,'Постановка',s.model);
+ field('scheme','Схема · scheme',Object.fromEntries(allowed.map(k=>[k,schemes[k]])),!riem);
+ if(riem)field('solver','Решатель · solver',flux);else note('Автоматический выбор <code>solver: '+solver+'</code>.');
+ if(['hll','hllc'].includes(solver))field('wave_speeds','Оценка скоростей волн · wave_speeds',{einfeldt:'Einfeldt',davis:'Davis',toro:'Toro'},true);
+ if(solver==='exact'){field('max_iterations_pressure','Итерации Ньютона');field('epsilon_pressure','Допуск по давлению')}
+ if(l)field('speed','Скорость переноса a',null,true);
+ if(['kolgan','gkr','upwind'].includes(sc)){
+ field('reconstruction','Реконструкция',{minmod:sc==='upwind'?'Обычный уголок':'Minmod',semenov_sequential:'Семёнов · последовательная',semenov_simultaneous:'Семёнов · одновременная'},true);
+ if(s.reconstruction!=='minmod')field('semenov_start','Начальный наклон',list(['minmod','zero','vanleer']),true)}
+ if(rk){
+ field('reconstruction','Реконструкция',{weno5:'WENO-5',eno3:'ENO-3'});
+ field('reconstruction_variables','Переменные',{characteristic:'Характеристические',...(s.reconstruction==='eno3'?{conservative:'Консервативные'}:{})});
+ if(s.reconstruction==='weno5')field('time_step','Шаг времени',{cfl:'По CFL',weno_smooth:'Для сходимости WENO · Δx⁵ᐟ³'},true)}
+ if(cross){field('energy','Уравнение энергии',{internal:'Внутренняя',total:'Полная',weighted:'С весами'},true);field('nu1','Линейная вязкость ν₁');field('nu2','Квадратичная ν₂')}
+ if(sc==='maccormack'){if(g)field('kappa','Вязкость κ');field('alternate','Чередовать направления')}
+ section(2,'Численный метод',sc+' / '+solver);
+
+
+ if(c){
+ for(let [k,v] of Object.entries({'domain.length_x':'Ширина Lₓ','domain.length_y':'Высота Lᵧ','cavity.rho':'Плотность ρ','cavity.lid_velocity':'Скорость крышки','cavity.reynolds':'Число Рейнольдса','cavity.mach':'Число Маха','cavity.tolerance':'Допуск','gas.g_x':'Ускорение gₓ','gas.g_y':'Ускорение gᵧ'}))field(k,v)
+ }else{
+ field('domain.x_min','Левая граница xₘᵢₙ');field('domain.x_max','Правая граница xₘₐₓ');
+ if(g)field('gas.gamma','Показатель адиабаты γ');
+ const profiles=g?{jump:'Разрыв',smooth:'Гладкая волна'}:{jump:'Разрыв',lin_sine:'Синус',combined:'Ступенька и sin²',hopf:'Профиль Хопфа'};
+ field('profile','Начальный профиль',profiles,!g);
+ if(s.profile==='jump'){field('domain.discontinuity','Координата разрыва',null,true);
+ for(let d of ['left','right']){head(d==='left'?'Слева от разрыва':'Справа от разрыва');stateInputs('initial.'+d,g)}}
+ else note('Для профиля используются функции из profiles.cpp. При выборе гладкой волны вместо креста или точного решения включается Годунов.');
+ }
+ section(3,c?'Параметры каверны':'Начальные условия',c?'2D':s.profile);
+ if(!c&&!ex){
+ for(let d of ['left','right']){
+ let k='boundary.'+d;field(k+'.type',d==='left'?'Слева':'Справа',g?bc:{open:bc.open,fixed:bc.fixed,periodic:bc.periodic});
+ }
+ for(let d of ['left','right'])if(s.boundary[d].type==='fixed'){head(d==='left'?'Состояние слева':'Состояние справа');stateInputs('boundary.'+d+'.state',g)}
+ note('Периодичность включается сразу с двух сторон. Условие mixed в этой версии не реализовано.');
+ section(4,'Границы',s.boundary.left.type+' / '+s.boundary.right.type)}
+ if(!ex){
+ if(c){field('grid.nx','Узлы по x');field('grid.ny','Узлы по y')}
+ else{field('grid.cells','Ячейки N');if(!cross)field('grid.ghost_layers','Фиктивные слои')}
+ field('grid.cfl','Число Куранта CFL')}
+ field('out.sample_time','Конечное время T');
+ if(!ex&&!c&&!cross)fields+='<p id="dx"></p>';
+ section(5,ex?'Время':'Сетка и время',ex?'exact':c?'2D':'1D');
+ field('out.destination','Назначение',{file:'Файл CSV',console:'Терминал'});
+ if(!c)field('out.mode','Режим',{profile:'Весь профиль',point:'Одна точка'});
+ if(s.out.mode==='point')field('out.sample_x','Координата x');
+ else if(ex)field('out.points','Точки точного решения');
+ if(c)field('out.save_every','Сохранять каждые N шагов');
+ if(s.out.destination==='file'){field('out.file','Путь к файлу',null,true);field('out.overwrite','Перезаписывать файл',null,true)}
+ if(rk){field('recon','Сохранять реконструкцию',null,true);if(s.recon)field('reconstruction_file','Файл реконструкции',null,true)}
+ if(!ex&&!c&&s.out.mode==='profile'){
+ field('table','Общие таблицы решений и статистики',null,true);
+ if(s.table){field('tables','Папка таблиц',null,true);field('run_id','Номер запуска');field('timing','Замеры времени');note('Строки добавляются к существующим. Меняй run_id для разных запусков.')}}
+ section(6,'Вывод данных',s.out.destination+' / '+s.out.mode);
+ by('form').innerHTML=page;
+ document.querySelectorAll('details').forEach(el=>el.ontoggle=()=>{if(el.isConnected)el.open?opened.add(+el.dataset.n):opened.delete(+el.dataset.n)});
+ update()
+}
+by('form').oninput=e=>{
+ const a=e.target,k=a.id.slice(2),v=a.type==='checkbox'?a.checked:a.type==='number'?a.valueAsNumber:a.value;
+ if(k==='test')return init(v);
+ set(k,v);
+ if(a.tagName==='SELECT'||a.type==='checkbox'){
+ if(k==='scheme'){s.reconstruction=v==='rk3'?'weno5':'minmod';s.reconstruction_variables='characteristic';s.time_step='cfl'}
+ if(k==='reconstruction'){s.reconstruction_variables='characteristic';s.time_step='cfl'}
+ if(k==='profile'&&v==='smooth'&&['none','cross'].includes(s.scheme))s.scheme='godunov';
+ if(k.startsWith('boundary.')){let other=s.boundary[k.includes('left')?'right':'left'];if(v==='periodic')other.type=v;else if(other.type==='periodic')other.type='open'}
+ render();by(a.id)?.focus({preventScroll:true})
+ }else update()
+};
+function graph(){
+ const {g,c}=active,D=s.domain;
+ if(c){by('graph').textContent='Каверна 2D  ·  Re = '+s.cavity.reynolds+'  ·  '+s.grid.nx+' × '+s.grid.ny+' узлов';return}
+ const a=D.x_min,b=D.x_max,r=(D.discontinuity-a)/(b-a),f=g?'rho':'q',p=s.profile;
+ let arr=[];
+ for(let i=0;i<=320;i++){let t=i/320,x=a+t*(b-a),y=Math.sin(2*Math.PI*x);if(!g)x-=Math.floor(x);
+ arr.push(p==='jump'?s.initial[t<r?'left':'right'][f]:p==='smooth'?1+.2*y:p==='hopf'?.5+.25*y:p==='combined'?(x>.1&&x<.3?1:x>.45&&x<.95?Math.sin(2*Math.PI*(x-.45))**2:0):y)}
+ const lo=Math.min(...arr),hi=Math.max(...arr),Y=v=>hi===lo?33:57-48*(v-lo)/(hi-lo);
+ if(![lo,hi,a,b].every(Number.isFinite)||b<=a||p==='jump'&&!(r>0&&r<1)){by('graph').textContent='Проверь начальные условия';return}
+ let path=p==='jump'?'M0 '+Y(arr[0])+' H'+r*400+' V'+Y(arr[320])+' H400':arr.map((v,i)=>(i?'L':'M')+i*1.25+' '+Y(v)).join(' ');
+ by('graph').innerHTML='<div class="row"><span>'+(g?'Плотность ρ':'Величина q')+' при t = 0</span><span>'+Number(lo.toPrecision(4))+' … '+Number(hi.toPrecision(4))+'</span></div><svg viewBox="0 0 400 66" height="70" preserveAspectRatio="none"><path d="M0 33H400 M100 0V66 M200 0V66 M300 0V66" stroke="#dedff6" stroke-dasharray="3 4"/><path d="'+path+' V66 H0 Z" fill="#6056da14"/><path d="'+path+'" stroke="#5950d8" fill="none" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg><div class="row"><span>'+a+'</span><span>'+(p==='jump'?'x₀ = '+D.discontinuity:'x')+'</span><span>'+b+'</span></div>'
+}
+function update(){
+ const {g,l,c,sc,rk,ex,cross,solver}=active,grid=s.grid,d=s.domain,o=s.out;
+ const errors=[],warnings=[],check=(ok,m)=>{if(!ok)errors.push(m)},int=(x,min=1)=>Number.isSafeInteger(x)&&x>=min;
+ let method={scheme:sc,solver},res={problem:{test:s.test},method},out={destination:o.destination,mode:o.mode,sample_time:o.sample_time};
+ const add=(...keys)=>keys.forEach(k=>method[k]=s[k]);
+ if(l)add('speed');
+ if(['hll','hllc'].includes(solver))add('wave_speeds');
+ if(solver==='exact'){add('max_iterations_pressure','epsilon_pressure');check(int(s.max_iterations_pressure)&&s.epsilon_pressure>0,'Проверь число итераций и допуск Ньютона.')}
+ if(rk){add('reconstruction','reconstruction_variables');if(s.reconstruction==='weno5')add('time_step')}
+ if(['kolgan','gkr','upwind'].includes(sc)){add('reconstruction');if(s.reconstruction!=='minmod')add('semenov_start')}
+ if(cross){add('energy','nu1','nu2');check(s.nu1>=0&&s.nu2>=0,'Вязкость должна быть неотрицательной.')}
+ if(sc==='maccormack'){add('alternate');if(g){add('kappa');check(s.kappa>=0,'κ должна быть неотрицательной.')}}
+ if(g||c)res.gas=s.gas;
+ if(c){
+ res.domain={length_x:d.length_x,length_y:d.length_y};res.cavity=s.cavity;
+ check(int(grid.nx,3)&&int(grid.ny,3)&&int(o.save_every),'Нужно минимум 3 узла по каждой оси и целый интервал сохранения ≥ 1.');
+ check([d.length_x,d.length_y,s.cavity.rho,s.cavity.mach,s.cavity.reynolds,s.cavity.tolerance].every(x=>x>0)&&s.cavity.lid_velocity!==0,'Размеры, ρ, Re, Ma и допуск должны быть положительными, скорость крышки ненулевой.');
+ out.save_every=o.save_every
+ }else{
+ if(g)check(s.gas.gamma>1,'Показатель адиабаты должен быть больше 1.');
+ check(d.x_min<d.x_max,'Левая граница должна быть меньше правой.');
+ res.domain={x_min:d.x_min,x_max:d.x_max};
+ const state=w=>{if(g)check(w.rho>0&&w.p>0,'Плотность и давление должны быть положительными.');return g?{rho:w.rho,u:w.u,p:w.p}:{q:w.q}};
+ if(s.profile==='jump'){
+ check(d.discontinuity>d.x_min&&d.discontinuity<d.x_max,'Разрыв должен лежать внутри области.');
+ res.domain.discontinuity=d.discontinuity;
+ res.initial={left:state(s.initial.left),right:state(s.initial.right)}
+ }else res.initial={profile:s.profile};
+ if(!ex){
+ res.boundary={};
+ for(let side of ['left','right']){const b=s.boundary[side];res.boundary[side]={type:b.type};if(b.type==='fixed')res.boundary[side].state=state(b.state)}
+ check(int(grid.cells),'Число ячеек должно быть положительным целым.');
+ let min=rk||sc.startsWith('tvd_')||sc==='beam_warming'?2:1;
+ if(!cross)check(int(grid.ghost_layers,min)&&grid.ghost_layers<=grid.cells,'Число фиктивных слоёв должно быть целым от '+min+' до N.');
+ if(by('dx'))by('dx').textContent='Шаг по пространству Δx = '+Number(((d.x_max-d.x_min)/grid.cells).toPrecision(6));
+ }else if(o.mode==='profile'){out.points=o.points;check(int(o.points,2),'Для точного профиля нужны минимум две точки.')}
+ if(o.mode==='point'){out.sample_x=o.sample_x;check(o.sample_x>=d.x_min&&o.sample_x<=d.x_max,'Точка вывода должна лежать в области.')}
+ }
+ if(!ex){res.grid={...grid};if(cross)delete res.grid.ghost_layers;check(grid.cfl>0&&grid.cfl<=1,'Число Куранта должно быть больше 0 и не больше 1.')}
+ check(o.sample_time>0,'Конечное время должно быть положительным.');
+ if(o.destination==='file'){out.file=o.file;out.overwrite=o.overwrite;check(o.file.trim()&&!o.file.endsWith('/'),'Укажи путь с именем файла.')}
+ if(rk&&s.recon){out.reconstruction_file=s.reconstruction_file;check(s.reconstruction_file.trim()&&s.reconstruction_file!==out.file,'Для реконструкции укажи отдельный файл.')}
+ if(!ex&&!c&&s.table&&o.mode==='profile'){out.tables=s.tables;out.run_id=s.run_id;out.timing=s.timing;check(s.tables.trim()&&int(s.run_id,0)&&s.run_id<=2147483647,'Проверь папку таблиц и целый номер запуска от 0 до 2147483647.')}
+ res.output=out;
+ if(sc==='kolgan'&&grid.cfl>.5)warnings.push('Колган ограничит CFL до 0.5.');
+ if(s.test==='toro_2'&&solver==='roe')warnings.push('На Торо 2 у Роу возможны отрицательные плотность или давление.');
+ if(s.test==='toro_2'&&sc==='maccormack'&&grid.cfl>.201)warnings.push('На Торо 2 Мак-Кормак может остановиться. Попробуй CFL = 0.2.');
+ if(s.test==='toro_3'&&cross&&!s.nu1&&!s.nu2)warnings.push('На Торо 3 без вязкости возможна остановка расчёта.');
+ if(rk&&s.time_step==='weno_smooth'&&s.profile!=='smooth')warnings.push('Уменьшенный шаг WENO рассчитан на исследование гладкой волны.');
+ graph();
+ function dump(obj,n=0){return Object.entries(obj).map(([k,v])=>{
+ if(typeof v==='number')check(Number.isFinite(v),'Заполни все числовые поля.');
+ const str=typeof v==='object'?'\n'+dump(v,n+2):' '+(typeof v==='string'&&['file','tables','reconstruction_file'].includes(k)?JSON.stringify(v):String(v));
+ return ' '.repeat(n)+k+':'+str
+ }).join(n?'\n':'\n\n')}
+ yaml='# ВЫБОР РАСЧЕТА\n\n'+dump(res)+'\n\n';
+ const bad=errors.length>0;
+ by('code').innerHTML=bad?'Исправь параметры, чтобы получить YAML.':yaml.split('\n').map(line=>line.startsWith('#')?'<em>'+line+'</em>':esc(line).replace(/^(\s*)(\w+:)/,(_,a,b)=>a+(a?'<i>':'<b>')+b+(a?'</i>':'</b>'))).join('\n');
+ by('status').textContent=bad?'Проверь поля':(yaml.trim().split('\n').length+' строк · YAML');
+ by('msg').className=bad?'bad':'';by('msg').textContent=[...new Set(bad?errors:warnings)].join('\n');
+ by('save').disabled=by('copy').disabled=bad;by('notice').textContent=''
+}
+by('copy').onclick=async()=>{
+ const txt=yaml;try{await navigator.clipboard.writeText(txt)}catch{
+ let a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.top='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();
+ if(!ok){let r=document.createRange();r.selectNodeContents(by('code'));getSelection().removeAllRanges();getSelection().addRange(r);by('notice').textContent='Текст выделен. Нажми Ctrl+C или выбери «Копировать».';return}}
+ by('notice').textContent='Начало конфига скопировано.'
+};
+by('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([yaml,tail],{type:'text/yaml;charset=utf-8'}));a.download='config.yaml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+by('reset').onclick=()=>{opened=new Set([1,2]);init('sod')};
+init('sod');
+</script></html>
