@@ -7,6 +7,14 @@
 #include <cstddef>
 #include <string>
 
+struct ProblemConfig {
+    std::string model = "gas";
+    std::string test = "custom";
+
+    bool linear() const { return model == "linear"; }
+    bool scalar() const { return linear() || model == "hopf"; }
+};
+
 struct DomainConfig {
     double x_min;
     double x_max;
@@ -79,11 +87,7 @@ struct SolverConfig {
     WaveEstimate wave_speeds = WaveEstimate::Davis;
     TimeStepMode time_step = TimeStepMode::Cfl;
 
-    bool cross() const {
-        return solver == "cross";
-    } //убрать это задаем вязкость просто двумя числами это вполне однозначно
-    bool linear() const { return riemann_solver == "linear"; }
-    bool scalar() const { return linear() || riemann_solver == "hopf"; }
+    bool cross() const { return solver == "cross"; }
     bool semenov() const {
         return reconstruction == "semenov_sequential" || reconstruction == "semenov_simultaneous";
     }
@@ -106,4 +110,5 @@ struct Config {
     OutputConfig output;
     SolverConfig solver;
     CavityConfig cavity{};
+    ProblemConfig problem;
 };

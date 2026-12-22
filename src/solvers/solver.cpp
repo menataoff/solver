@@ -19,7 +19,7 @@ Solver::Solver(Config input) : config(std::move(input)) {
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
         throw std::invalid_argument("gas.gamma должен быть больше 1");
     if (config.initial.profile.empty()) {
-        if ((!config.solver.scalar() && (!is_valid_state(config.initial.left)
+        if ((!config.problem.scalar() && (!is_valid_state(config.initial.left)
                 || !is_valid_state(config.initial.right)))
                 || !(domain.x_min < domain.discontinuity && domain.discontinuity < domain.x_max))
             throw std::invalid_argument("Некорректное начальное условие");
@@ -44,7 +44,7 @@ std::vector<SolutionPoint> Solver::get_solution() const {
         double x_left = face(i);
         double x_right = face(i + 1);
 
-        points.push_back({x, cell_solution(i), config.solver.scalar(), x_left, x_right});
+        points.push_back({x, cell_solution(i), config.problem.scalar(), x_left, x_right});
     };
     if (config.output.mode == "point") {
         const double x = config.output.sample_x;
@@ -83,7 +83,7 @@ void Solver::solve() {
 
     stats = {};
 
-    bool linear = config.solver.linear();
+    bool linear = config.problem.linear();
 
     bool periodic = config.boundary.left.type == BoundaryType::Periodic;
 

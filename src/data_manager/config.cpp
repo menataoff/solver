@@ -7,6 +7,167 @@
 
 namespace {
 
+void copy_settings(YAML::Node target, const YAML::Node& source) {
+    if (!source) return;
+    for (const auto& item : source) {
+        const auto key = item.first.as<std::string>();
+        if (item.second.IsMap() && target[key].IsMap())
+            copy_settings(target[key], item.second);
+        else
+            target[key] = YAML::Clone(item.second);
+    }
+}
+
+// по умолчанию у скалярных задач и схем без распада разрыва поток уже определён
+std::string default_solver(const std::string& model, const std::string& scheme) {
+    if (model == "linear" || model == "hopf") return model;
+    if (scheme == "none") return "exact";
+    if (scheme == "cross" || scheme == "maccormack" || scheme == "maccormack_2d") return "none";
+    throw std::runtime_error("Не задан method.solver");
+}
+
+YAML::Node expand_config(const YAML::Node& root) {
+    const auto test = root["problem"]["test"].as<std::string>();
+    const auto task = root["tasks"][test];
+    if (!task) throw std::runtime_error("Неизвестная задача: " + test);
+
+    const auto model = task["model"].as<std::string>();
+    const auto method = root["method"];
+    const auto scheme = method["scheme"].as<std::string>();
+    const auto solver = method["solver"] ? method["solver"].as<std::string>()
+                                         : default_solver(model, scheme);
+    const auto scheme_settings = root["schemes"][scheme];
+    const auto solver_settings = root["solvers"][solver];
+    if (!scheme_settings) throw std::runtime_error("Неизвестная схема: " + scheme);
+    if (!solver_settings) throw std::runtime_error("Неизвестный решатель: " + solver);
+
+    YAML::Node config = YAML::Clone(task);
+    config["problem"]["model"] = model;
+    config["problem"]["test"] = test;
+    config["method"]["solver"] = solver;
+    copy_settings(config["method"], scheme_settings);
+    copy_settings(config["method"], solver_settings);
+    copy_settings(config["method"], method);
+
+    // при замене профиля на разрыв или наоборот меняется вся постановка НУ
+    const auto initial = root["initial"];
+    if (initial && (initial["profile"] || config["initial"]["profile"]))
+        config.remove("initial");
+    for (const auto key : {"gas", "domain", "initial", "boundary", "cavity", "grid", "output"}) {
+        if (root[key]) copy_settings(config[key], root[key]);
+    }
+    return config;
+}
+
+ProblemConfig read_problem(YAML::Node root) {
+    ProblemConfig problem;
+    auto method = root["method"];
+    const auto scheme = method["scheme"].as<std::string>();
+    const auto solver = method["solver"].as<std::string>("");
+
+    // в старых файлах модель задана через method
+    if (scheme == "maccormack_2d") problem.model = "cavity";
+    else if (solver == "linear" || solver == "hopf") problem.model = solver;
+    if (root["problem"]) {
+        problem.model = root["problem"]["model"].as<std::string>(problem.model);
+        problem.test = root["problem"]["test"].as<std::string>("custom");
+    }
+    if (!method["solver"]) method["solver"] = default_solver(problem.model, scheme);
+
+    const auto flux = method["solver"].as<std::string>();
+
+    if (problem.model == "linear") {
+
+        if (flux != "linear"
+            || (!is_linear_scheme(scheme) && scheme != "maccormack"))
+            throw std::runtime_error("Несовместимый метод для linear");
+
+    } else if (problem.model == "hopf") {
+
+        if (flux != "hopf" || scheme != "maccormack")
+            throw std::runtime_error("Несовместимый метод для hopf");
+
+    } else if (problem.model == "cavity") {
+
+        if (flux != "none" || scheme != "maccormack_2d")
+            throw std::runtime_error("Несовместимый метод для cavity");
+
+    } else if (problem.model == "gas") {
+
+        if (flux == "linear"
+            || flux == "hopf"
+            || scheme == "maccormack_2d")
+            throw std::runtime_error("Несовместимый метод для gas");
+
+    } else {
+
+        throw std::runtime_error(
+            "Неизвестный problem.model: " + problem.model
+        );
+    }
+
+    return problem;
+}
+
+void apply_test(YAML::Node root, const ProblemConfig& problem) {
+    if (problem.test == "custom")
+        return;
+
+    if (problem.test != "sod" || problem.model != "gas")
+        throw std::runtime_error(
+            "Неизвестный или несовместимый problem.test: "
+            + problem.test
+        );
+
+    if (!root["gas"]["gamma"])
+        root["gas"]["gamma"] = 1.4;
+
+    if (!root["domain"]["x_min"])
+        root["domain"]["x_min"] = 0.0;
+
+    if (!root["domain"]["x_max"])
+        root["domain"]["x_max"] = 1.0;
+
+    if (!root["domain"]["discontinuity"])
+        root["domain"]["discontinuity"] = 0.5;
+
+    if (!root["grid"]["cells"])
+        root["grid"]["cells"] = 200;
+
+    if (!root["grid"]["ghost_layers"])
+        root["grid"]["ghost_layers"] = 2;
+
+    if (!root["grid"]["cfl"])
+        root["grid"]["cfl"] = 0.4;
+
+    if (!root["initial"]["left"]["rho"])
+        root["initial"]["left"]["rho"] = 1.0;
+
+    if (!root["initial"]["left"]["u"])
+        root["initial"]["left"]["u"] = 0.0;
+
+    if (!root["initial"]["left"]["p"])
+        root["initial"]["left"]["p"] = 1.0;
+
+    if (!root["initial"]["right"]["rho"])
+        root["initial"]["right"]["rho"] = 0.125;
+
+    if (!root["initial"]["right"]["u"])
+        root["initial"]["right"]["u"] = 0.0;
+
+    if (!root["initial"]["right"]["p"])
+        root["initial"]["right"]["p"] = 0.1;
+
+    if (!root["boundary"]["left"]["type"])
+        root["boundary"]["left"]["type"] = "open";
+
+    if (!root["boundary"]["right"]["type"])
+        root["boundary"]["right"]["type"] = "open";
+
+    if (!root["output"]["sample_time"])
+        root["output"]["sample_time"] = 0.2;
+}
+
 EnvironmentProperties read_gas(const YAML::Node& gas) {
     return {gas["gamma"].as<double>()};
 }
@@ -26,32 +187,34 @@ void read_cross(const YAML::Node& method, SolverConfig& config) {
         throw std::runtime_error("Коэффициенты method.nu1 и method.nu2 должны быть неотрицательными");
 }
 
-SolverConfig read_method(const YAML::Node& method) {
+SolverConfig read_method(const YAML::Node& method, const ProblemConfig& problem) {
     SolverConfig config;
     config.riemann_solver = method["solver"].as<std::string>();
     config.solver = method["scheme"].as<std::string>();
 
     if (method["wave_speeds"]) {
 
-    const auto name = method["wave_speeds"].as<std::string>();
+        const auto name = method["wave_speeds"].as<std::string>();
 
-    if (name == "einfeldt")
-        config.wave_speeds = WaveEstimate::Einfeldt;
+        if (name == "einfeldt")
+            config.wave_speeds = WaveEstimate::Einfeldt;
 
-    else if (name == "toro")
-        config.wave_speeds = WaveEstimate::Toro;
+        else if (name == "toro")
+            config.wave_speeds = WaveEstimate::Toro;
 
-    else if (name != "davis")
-        throw std::runtime_error("Для method.wave_speeds доступны davis, einfeldt и toro");
+        else if (name != "davis")
+            throw std::runtime_error(
+                "Для method.wave_speeds доступны davis, einfeldt и toro"
+            );
     }
 
     if (config.solver == "maccormack") {
-        if (config.scalar()) config.kappa = 0;
+        if (problem.scalar()) config.kappa = 0;
         if (method["alternate"]) config.alternate = method["alternate"].as<bool>();
         if (method["kappa"]) config.kappa = method["kappa"].as<double>();
     }
     if (config.cross()) read_cross(method, config);
-    if (config.linear()) config.speed = method["speed"].as<double>();
+    if (problem.linear()) config.speed = method["speed"].as<double>();
     if (method["max_iterations_pressure"])
         config.max_iterations_pressure = method["max_iterations_pressure"].as<std::size_t>();
     if (method["epsilon_pressure"])
@@ -118,16 +281,17 @@ PrimitiveState read_state(const YAML::Node& state, bool linear) {
     };
 }
 
-InitialConfig read_initial(const YAML::Node& initial, const SolverConfig& solver) {
+InitialConfig read_initial(const YAML::Node& initial, const Config& input) {
+    const auto& solver = input.solver;
     InitialConfig config{};
     if (!initial["profile"]) {
-        config.left = read_state(initial["left"], solver.scalar());
-        config.right = read_state(initial["right"], solver.scalar());
+        config.left = read_state(initial["left"], input.problem.scalar());
+        config.right = read_state(initial["right"], input.problem.scalar());
         return config;
     }
 
     config.profile = initial["profile"].as<std::string>();
-    if (solver.scalar()) {
+    if (input.problem.scalar()) {
         if (config.profile != "lin_sine" && config.profile != "combined" && config.profile != "hopf")
             throw std::runtime_error("Для скалярной задачи задайте initial.profile lin_sine, combined или hopf");
     } else if (config.profile != "smooth" || solver.cross() || solver.solver == "none") {
@@ -248,7 +412,7 @@ void check_config(const Config& config) {
     const bool has_discontinuity = config.initial.profile.empty();
     if (!std::isfinite(config.gas.gamma) || config.gas.gamma <= 1)
         throw std::runtime_error("gas.gamma должен быть больше 1");
-    if (has_discontinuity && !config.solver.scalar()
+    if (has_discontinuity && !config.problem.scalar()
             && (!is_valid_state(config.initial.left) || !is_valid_state(config.initial.right)))
         throw std::runtime_error("Проверь начальные состояния газа");
     if (config.solver.max_iterations_pressure == 0 || !(config.solver.epsilon_pressure > 0))
@@ -267,13 +431,13 @@ void check_config(const Config& config) {
     const auto& solver = config.solver.riemann_solver;
     const auto& scheme = config.solver.solver;
     if (scheme == "maccormack") {
-        if (solver != "none" && !config.solver.scalar())
+        if (solver != "none" && !config.problem.scalar())
             throw std::runtime_error("Для maccormack задайте method.solver: none, linear или hopf");
-        if (config.solver.scalar() && config.solver.kappa != 0)
+        if (config.problem.scalar() && config.solver.kappa != 0)
             throw std::runtime_error("Вязкость по давлению применяется только к газу");
         if (!std::isfinite(config.solver.speed) || !std::isfinite(config.solver.kappa) || config.solver.kappa < 0)
             throw std::runtime_error("Проверь method.speed и method.kappa");
-    } else if (config.solver.linear()) {
+    } else if (config.problem.linear()) {
         if (!is_linear_scheme(scheme) || !std::isfinite(config.solver.speed))
             throw std::runtime_error("Проверь схему переноса и method.speed");
         if (needs_second_layer(scheme) && config.grid.ghost_layers < 2)
@@ -308,7 +472,7 @@ void check_config(const Config& config) {
     if (!output.reconstruction_file.empty() && scheme != "rk3") {
         throw std::runtime_error("output.reconstruction_file доступен для rk3");
     }
-    const bool semenov_transport = config.solver.linear() && scheme == "upwind";
+    const bool semenov_transport = config.problem.linear() && scheme == "upwind";
     if (use_semenov && scheme != "kolgan" && scheme != "gkr" && !semenov_transport) {
         throw std::runtime_error("Для реконструкции Семёнова выберите kolgan, gkr или upwind для переноса");
     }
@@ -321,10 +485,15 @@ void check_config(const Config& config) {
 
 // CHECK: INPUT_PARSE
 Config DataManager::read_config(const std::string& config_path) {
-    const YAML::Node root = YAML::LoadFile(config_path);
+    auto root = YAML::LoadFile(config_path);
+    const bool modular = root["tasks"].IsDefined();
+    if (modular) root.reset(expand_config(root));
+
     Config config;
-    config.solver = read_method(root["method"]);
-    if (config.solver.solver == "maccormack_2d") {
+    config.problem = read_problem(root);
+    if (!modular) apply_test(root, config.problem);
+    config.solver = read_method(root["method"], config.problem);
+    if (config.problem.model == "cavity") {
         read_cavity(root, config);
         config.output = read_output(root["output"]);
         if (root["output"]["save_every"])
@@ -333,11 +502,11 @@ Config DataManager::read_config(const std::string& config_path) {
         check_cavity(config);
         return config;
     }
-    if (!config.solver.scalar()) config.gas = read_gas(root["gas"]);
-    config.initial = read_initial(root["initial"], config.solver);
+    if (!config.problem.scalar()) config.gas = read_gas(root["gas"]);
+    config.initial = read_initial(root["initial"], config);
     config.domain = read_domain(root["domain"], config.initial.profile.empty());
     config.grid = read_grid(root["grid"]);
-    config.boundary = read_boundary(root["boundary"], config.solver.scalar());
+    config.boundary = read_boundary(root["boundary"], config.problem.scalar());
     config.output = read_output(root["output"]);
     check_config(config);
     return config;

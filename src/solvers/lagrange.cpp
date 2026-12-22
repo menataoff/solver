@@ -7,7 +7,7 @@
 #include <vector>
 
 static LagrangeGrid make_grid(const Config& config) {
-    if (config.solver.linear())
+    if (config.problem.scalar())
         throw std::invalid_argument("Для массовой сетки нужны начальные состояния газа");
 
     const auto& domain = config.domain;

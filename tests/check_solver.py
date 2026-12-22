@@ -272,3 +272,38 @@ for kappa in (0, 1):
 alternating = run(mc.replace("alternate: false", "alternate: true"))
 assert alternating != rows and all(r > 0 and p > 0 for x, r, u, p in alternating)
 print("Мак-Кормак: перенос, Хопф, Сод с вязкостью и без, чередование разностей")
+
+
+# те же задачи с параметрами из модульного конфига
+catalog = "tasks:" + Path("config.yaml").read_text().split("\ntasks:", 1)[1]
+
+
+def modular(test, method, grid, time, overrides=""):
+    return run(f"""
+problem: {{test: {test}}}
+method: {{{method}}}
+grid: {{{grid}}}
+output: {{destination: console, mode: profile, sample_time: {time}}}
+{overrides}
+{catalog}
+""")
+
+
+assert modular("sod", "scheme: godunov, solver: exact", "cells: 100, cfl: 0.5", 0.25) == run(gas)
+assert modular("sod", "scheme: cross", "cfl: 0.5", 0.2) == run(cross)
+assert modular("cavity", "scheme: maccormack_2d", "nx: 17, ny: 13", 0.1) == run(cavity)
+assert modular("hopf", "scheme: maccormack", "cells: 160", 0.4) == run(
+    Path("examples/maccormack_hopf.yaml").read_text())
+
+assert modular("lin_sine", "scheme: upwind, speed: -1", "cells: 100", 0.005, """
+domain: {discontinuity: 0.5}
+initial: {left: {q: 1}, right: {q: 0}}
+boundary: {left: {type: open}, right: {type: fixed, state: {q: -2}}}
+""") == run(fixed)
+
+wall = gas.replace("rho: 1, u: 0", "rho: 1, u: 0.3") + "boundary: {left: {type: wall}, right: {type: open}}"
+assert modular("sod", "scheme: godunov, solver: exact", "cells: 100, cfl: 0.5", 0.25, """
+initial: {left: {u: 0.3}}
+boundary: {left: {type: wall}}
+""") == run(wall)
+print("Модульный YAML: газ, крест, перенос, Хопф, каверна и переопределение НУ и ГУ")

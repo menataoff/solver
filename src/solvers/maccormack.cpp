@@ -9,10 +9,10 @@
 
 double MacCormackSolver::stable_dt() const {
     double speed = std::abs(config.solver.speed);
-    if (!config.solver.linear()) {
+    if (!config.problem.linear()) {
         for (std::size_t i = 0; i < grid.size(); ++i) {
             const auto& state = grid.cell(i).c_state;
-            if (config.solver.scalar()) {
+            if (config.problem.scalar()) {
                 // у Хопфа скорость характеристики равна самому q
                 speed = std::max(speed, std::abs(state.density));
             } else {
@@ -27,8 +27,8 @@ double MacCormackSolver::stable_dt() const {
 
 Flux MacCormackSolver::flux(const ConservativeState& state) const {
     const double q = state.density;
-    if (config.solver.linear()) return {config.solver.speed * q, 0, 0};
-    if (config.solver.riemann_solver == "hopf") return {0.5 * q * q, 0, 0};
+    if (config.problem.linear()) return {config.solver.speed * q, 0, 0};
+    if (config.problem.model == "hopf") return {0.5 * q * q, 0, 0};
     return physical_flux(to_primitive(state));
 }
 
@@ -46,7 +46,7 @@ void MacCormackSolver::predictor(double dt) {
     for (std::size_t i = 0; i < grid.size(); ++i) {
         auto& state = grid.cell(i).c_state;
         state = balance(state, grid.flux(i), grid.flux(i + 1), dt / grid.width(i));
-        if (config.solver.scalar()) continue;
+        if (config.problem.scalar()) continue;
         if (state.density <= 0 || !std::isfinite(state.density))
             throw std::runtime_error("Мак-Кормак: недопустимая плотность в предикторе");
 
@@ -115,13 +115,13 @@ void MacCormackSolver::update_grid(double dt) {
     predictor(dt);
     apply_boundary();
     corrector(old, dt);
-    if (!config.solver.scalar() && config.solver.kappa > 0) apply_viscosity(old);
+    if (!config.problem.scalar() && config.solver.kappa > 0) apply_viscosity(old);
 
     for (std::size_t i = 0; i < grid.size(); ++i) {
         const auto& state = grid.cell(i).c_state;
         if (!std::isfinite(state.density))
             throw std::runtime_error("Мак-Кормак: бесконечное значение после корректора");
-        if (!config.solver.scalar() && (state.density <= 0 || !is_valid_state(to_primitive(state))))
+        if (!config.problem.scalar() && (state.density <= 0 || !is_valid_state(to_primitive(state))))
             throw std::runtime_error("Мак-Кормак: недопустимое состояние после корректора");
     }
     if (config.solver.alternate) forward = !forward;

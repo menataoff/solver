@@ -51,7 +51,7 @@ void MPZSolver::solve(const std::string& config_path) {
 
     const auto& scheme = config.solver.solver;
     if (scheme == "maccormack") MacCormackSolver(std::move(config)).solve();
-    else if (config.solver.linear()) LinearSolver(std::move(config)).solve();
+    else if (config.problem.linear()) LinearSolver(std::move(config)).solve();
     else if (config.solver.cross()) CrossSolver(std::move(config)).solve();
     else if (scheme == "godunov") GodunovSolver(std::move(config)).solve();
     else if (scheme == "kolgan") KolganSolver(std::move(config)).solve();
@@ -61,7 +61,7 @@ void MPZSolver::solve(const std::string& config_path) {
             ? reconstruction::weno5
             : reconstruction::eno3;
         Rk3Solver(std::move(config), reconstruct).solve();
-    } else if (scheme == "maccormack_2d") {
+    } else if (config.problem.model == "cavity") {
         MacCormackSolver2D(std::move(config)).solve();
     } else run_exact(manager, config);
 }

@@ -26,7 +26,7 @@ EulerianSolver::EulerianSolver(Config input)
 
     const auto& profile = config.initial.profile;
     if (!profile.empty()) {
-        const bool scalar = config.solver.scalar();
+        const bool scalar = config.problem.scalar();
         if (!scalar && profile != "smooth")
             throw std::invalid_argument("Неизвестный начальный профиль газа " + profile);
         for (std::size_t i = 0; i < grid.size(); ++i) {
@@ -57,7 +57,7 @@ EulerianSolver::EulerianSolver(Config input)
 }
 
 ConservativeState EulerianSolver::cell_state(PrimitiveState state) const {
-    if (config.solver.scalar()) return {state.density, 0, 0};
+    if (config.problem.scalar()) return {state.density, 0, 0};
     return to_conservative(state);
 }
 
@@ -80,7 +80,7 @@ void EulerianSolver::apply_boundary() {
                     ghost.c_state.momentum = -ghost.c_state.momentum;
                     break;
                 case BoundaryType::Fixed:
-                    if (!config.solver.scalar() && !is_valid_state(boundary.state))
+                    if (!config.problem.scalar() && !is_valid_state(boundary.state))
                         throw std::invalid_argument("Некорректное фиксированное состояние на границе");
                     ghost.c_state = cell_state(boundary.state);
                     break;
@@ -102,6 +102,6 @@ double EulerianSolver::face(std::size_t index) const {
 
 PrimitiveState EulerianSolver::cell_solution(std::size_t index) const {
     const auto& state = grid.cell(index).c_state;
-    if (config.solver.scalar()) return {state.density, 0, 0};
+    if (config.problem.scalar()) return {state.density, 0, 0};
     return to_primitive(state);
 }
