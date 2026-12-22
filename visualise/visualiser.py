@@ -72,7 +72,8 @@ class Visualiser:
         formats = {"line": "-", "points": "o", "both": "-o"}
         return formats[style]
 
-    def _plot(self, csv_paths, x, variables, kind, labels, title, save_path, show, style="line"):
+    def _plot(self, csv_paths, x, variables, kind, labels, title, save_path, show, style="line", *,
+              legend_above=False):
         paths, tables, labels = self._read_csv(csv_paths, labels)
         variables = self._variables(tables[0], variables)
         fig, axes = self._create_figure(variables, x, title)
@@ -93,14 +94,18 @@ class Visualiser:
                     ax.plot(curve[x], curve[variable], self.line_format(mode),
                             label=legend, linewidth=1.3, markersize=3)
 
-        axes[0].legend(frameon=False, ncol=2)
+        if legend_above:
+            axes[0].legend(frameon=False, ncol=len(tables), loc="lower center", bbox_to_anchor=(.5, 1))
+        else:
+            axes[0].legend(frameon=False, ncol=2)
         path = self._get_save_path(paths, save_path, kind)
         return self._save_figure(fig, path, show)
 
     def plot_profile(self, csv_paths, variables=None, labels=None, title=None,
-                     save_path=None, show=True, style="both"):
+                     save_path=None, show=True, style="both", *, legend_above=False):
         """Стиль последнего слоя — line, points, both или список стилей по файлам."""
-        return self._plot(csv_paths, "x", variables, "profile", labels, title, save_path, show, style)
+        return self._plot(csv_paths, "x", variables, "profile", labels, title, save_path, show, style,
+                          legend_above=legend_above)
 
     def plot_xt(self, csv_paths, labels=None, title=None, save_path=None, show=True):
         """Траектории в координатах x,t. Столбец curve разделяет характеристики."""

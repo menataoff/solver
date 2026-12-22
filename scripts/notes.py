@@ -190,9 +190,16 @@ s0 начинает с нуля, mm — с minmod, sim — одновремен�
 
 {gains[1]}
 
-Максимальный прирост TV за шаг по этим сериям равен {adv.TV_growth.max():.2g}. Одновременный проход уменьшает ошибку, но повторяет вычисления до сходимости. Поэтому полезно сравнить также время каждой строки.
+Максимальный прирост TV за шаг по этим сериям равен {adv.TV_growth.max():.2g}. Одновременный проход уменьшает ошибку, но повторяет вычисления до сходимости. Поэтому полезно сравнить также время каждой строки."""
+    profiles = [
+        f"""# Профили переноса · N = {n}
+Ступенька при x < 0.4, sin² при x > 0.4.
 
-{pic("hw/semenov/combined_N100","Один расчёт, две части нормы. Ступенька при x < 0.4, sin² при x > 0.4.")}"""
+{pic(f"hw/semenov/combined_lin_N{n}", "Уголок и TVD с minmod и ван Лиром.")}
+
+{pic(f"hw/semenov/combined_N{n}", "Последовательные старты с нуля, minmod и ван Лира и одновременный наклон.")}"""
+        for n in (100, 400)
+    ]
     group=euler[euler.scheme.isin(["semenov","gk","gkr"])]
     gas=group[(group.test=="sod")&(group.N==200)]
     third=f"""# Газовая динамика
@@ -204,7 +211,7 @@ s0 начинает с нуля, mm — с minmod, sim — одновремен�
 {budget(euler,'sod',['semenov','gk','gkr'])}
 
 {pic("hw/semenov/sod","Профили на N = 200. Остальные сравнения — results/hw/semenov/toro1.png … toro5.png.")}"""
-    write("hw","semenov",[first,second,third])
+    write("hw", "semenov", [first, second, *profiles, third])
 
 
 def maccormack(table, euler, failures):

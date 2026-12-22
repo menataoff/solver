@@ -42,7 +42,7 @@ def chart(data, x, y, title, path, xlabel, ylabel="Ошибка L₁"):
 def draw(table, references):
     base = table[table.variant == "base"]
     euler = base[base.scheme.isin(gas_methods) & base.flux.isin(["none", "hllc"])]
-    def curves(rows, title, path, label=None):
+    def curves(rows, title, path, label=None, *, legend_above=False):
         task = rows.test.iloc[0]
         files, labels, styles = [], [], []
         if task in references:
@@ -54,7 +54,7 @@ def draw(table, references):
             labels.append(label(r) if label else names.get(r.scheme, r.scheme))
             styles.append("both")
         vis.plot_profile(files, labels=labels, title=title, style=styles,
-                         save_path=results / (path+".png"), show=False)
+                         save_path=results / (path+".png"), show=False, legend_above=legend_above)
 
     for test, title in [("smooth","Гладкая волна"), ("sod","Задача Сода")]:
         rows = euler[euler.test == test]
@@ -90,9 +90,13 @@ def draw(table, references):
     chart(transport, "N", "L1", "Перенос синусоиды", "linear/order", "Число ячеек N")
     for n in [100,400]:
         rows = base[(base.test=="adv_step") & (base.N==n)]
-        sem = rows.scheme.str.startswith(("lin_", "semenov_"))
-        curves(rows[~sem], f"Пять периодов · N = {n}", f"linear/combined_N{n}")
-        curves(rows[sem], f"Ограничители · N = {n}", f"hw/semenov/combined_N{n}")
+        lin = rows.scheme.str.startswith("lin_")
+        sem = rows.scheme.str.startswith("semenov_")
+        curves(rows[~(lin | sem)], f"Пять периодов · N = {n}", f"linear/combined_N{n}")
+        curves(rows[lin], f"Годунов, minmod и ван Лир · N = {n}", f"hw/semenov/combined_lin_N{n}",
+               legend_above=True)
+        curves(rows[sem], f"Реконструкция Семёнова · N = {n}", f"hw/semenov/combined_N{n}",
+               legend_above=True)
     chart(base[base.test=="recon_sin"], "N", "Linf", "Реконструкция синуса",
           "hw/semenov/recon", "Число ячеек N", "Максимальная ошибка")
     smooth = table[(table.test=="smooth") & table.scheme.isin(["eno3","weno5"])].copy()
